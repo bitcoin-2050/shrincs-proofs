@@ -1,0 +1,660 @@
+{
+  "rust": {
+    "modules": [
+      "ShrincsProofs.Rust.Base2b",
+      "ShrincsProofs.Rust.Checksums",
+      "ShrincsProofs.Rust.Sha256",
+      "ShrincsProofs.Rust.Sha256Stream",
+      "ShrincsProofs.Rust.Addresses",
+      "ShrincsProofs.Rust.TweakableHashes",
+      "ShrincsProofs.Rust.HashValues",
+      "ShrincsProofs.Rust.MessageDigest",
+      "ShrincsProofs.Rust.ChainOrder",
+      "ShrincsProofs.Rust.Chains",
+      "ShrincsProofs.Rust.WotsC",
+      "ShrincsProofs.Rust.Fxmss",
+      "ShrincsProofs.Rust.Signature",
+      "ShrincsProofs.Rust.Verify",
+      "ShrincsProofs.Rust.StatelessAddresses",
+      "ShrincsProofs.Rust.StatelessDigest",
+      "ShrincsProofs.Rust.WotsTw",
+      "ShrincsProofs.Rust.Xmss",
+      "ShrincsProofs.Rust.Fors",
+      "ShrincsProofs.Rust.Hypertree",
+      "ShrincsProofs.Rust.StatelessSignature",
+      "ShrincsProofs.Rust.VerifyEvery"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "theorems": [
+      {
+        "function": "indexes::base_2b",
+        "source": "src/indexes.rs",
+        "theorem": "ShrincsProofs.Rust.Base2b.base_2b_spec"
+      },
+      {
+        "function": "indexes::wots_tw_message_to_indexes",
+        "source": "src/indexes.rs",
+        "theorem": "ShrincsProofs.Rust.Checksums.wots_tw_message_to_indexes_spec"
+      },
+      {
+        "function": "indexes::wots_c_constant_sum_indexes",
+        "source": "src/indexes.rs",
+        "theorem": "ShrincsProofs.Rust.Checksums.wots_c_constant_sum_indexes_spec"
+      },
+      {
+        "function": "sha256_portable::compress_block",
+        "source": "src/sha256_portable.rs",
+        "theorem": "ShrincsProofs.Rust.Sha256.compress_block_spec"
+      },
+      {
+        "function": "sha256_portable::compress_two_blocks",
+        "source": "src/sha256_portable.rs",
+        "theorem": "ShrincsProofs.Rust.Sha256.compress_two_blocks_spec"
+      },
+      {
+        "function": "sha256_stream::Sha256Stream::new",
+        "source": "src/sha256_stream.rs",
+        "theorem": "ShrincsProofs.Rust.Sha256Stream.new_spec"
+      },
+      {
+        "function": "sha256_stream::Sha256Stream::resume",
+        "source": "src/sha256_stream.rs",
+        "theorem": "ShrincsProofs.Rust.Sha256Stream.resume_spec"
+      },
+      {
+        "function": "sha256_stream::Sha256Stream::update",
+        "source": "src/sha256_stream.rs",
+        "theorem": "ShrincsProofs.Rust.Sha256Stream.update_spec"
+      },
+      {
+        "function": "sha256_stream::Sha256Stream::finalize",
+        "source": "src/sha256_stream.rs",
+        "theorem": "ShrincsProofs.Rust.Sha256Stream.finalize_spec"
+      },
+      {
+        "function": "address::Address::wots_c_hash",
+        "source": "src/address.rs",
+        "theorem": "ShrincsProofs.Rust.Addresses.wots_c_hash_spec"
+      },
+      {
+        "function": "address::Address::wots_c_public_key",
+        "source": "src/address.rs",
+        "theorem": "ShrincsProofs.Rust.Addresses.wots_c_public_key_spec"
+      },
+      {
+        "function": "address::Address::wots_c_grind",
+        "source": "src/address.rs",
+        "theorem": "ShrincsProofs.Rust.Addresses.wots_c_grind_spec"
+      },
+      {
+        "function": "address::Address::fxmss_tree",
+        "source": "src/address.rs",
+        "theorem": "ShrincsProofs.Rust.Addresses.fxmss_tree_spec"
+      },
+      {
+        "function": "address::Address::with_chain_index",
+        "source": "src/address.rs",
+        "theorem": "ShrincsProofs.Rust.Addresses.with_chain_index_spec"
+      },
+      {
+        "function": "tweakable::f_block",
+        "source": "src/tweakable.rs",
+        "theorem": "ShrincsProofs.Rust.TweakableHashes.f_block_spec"
+      },
+      {
+        "function": "tweakable::set_chain_step",
+        "source": "src/tweakable.rs",
+        "theorem": "ShrincsProofs.Rust.TweakableHashes.set_chain_step_spec"
+      },
+      {
+        "function": "tweakable::chain_value",
+        "source": "src/tweakable.rs",
+        "theorem": "ShrincsProofs.Rust.TweakableHashes.chain_value_spec"
+      },
+      {
+        "function": "tweakable::TweakableHash::new",
+        "source": "src/tweakable.rs",
+        "theorem": "ShrincsProofs.Rust.TweakableHashes.new_spec"
+      },
+      {
+        "function": "tweakable::TweakableHash::hash_blocks",
+        "source": "src/tweakable.rs",
+        "theorem": "ShrincsProofs.Rust.TweakableHashes.hash_blocks_spec"
+      },
+      {
+        "function": "tweakable::TweakableHash::node_hash",
+        "source": "src/tweakable.rs",
+        "theorem": "ShrincsProofs.Rust.TweakableHashes.node_hash_spec"
+      },
+      {
+        "function": "tweakable::TweakableHash::grind_hash",
+        "source": "src/tweakable.rs",
+        "theorem": "ShrincsProofs.Rust.TweakableHashes.grind_hash_spec"
+      },
+      {
+        "function": "tweakable::TweakableHash::compress_values",
+        "source": "src/tweakable.rs",
+        "theorem": "ShrincsProofs.Rust.TweakableHashes.compress_values_spec"
+      },
+      {
+        "function": "hash_values::hash_value_at",
+        "source": "src/hash_values.rs",
+        "theorem": "ShrincsProofs.Rust.HashValues.hash_value_at_spec"
+      },
+      {
+        "function": "hash_values::hash_values",
+        "source": "src/hash_values.rs",
+        "theorem": "ShrincsProofs.Rust.HashValues.hash_values_spec"
+      },
+      {
+        "function": "hash_values::joined_values",
+        "source": "src/hash_values.rs",
+        "theorem": "ShrincsProofs.Rust.HashValues.joined_values_spec"
+      },
+      {
+        "function": "message_digest::Context::new",
+        "source": "src/message_digest.rs",
+        "theorem": "ShrincsProofs.Rust.MessageDigest.context_new_spec"
+      },
+      {
+        "function": "message_digest::BoundMessage::new",
+        "source": "src/message_digest.rs",
+        "theorem": "ShrincsProofs.Rust.MessageDigest.bound_new_spec"
+      },
+      {
+        "function": "message_digest::encode_leaf_position",
+        "source": "src/message_digest.rs",
+        "theorem": "ShrincsProofs.Rust.MessageDigest.encode_leaf_position_spec"
+      },
+      {
+        "function": "message_digest::stateful_message_digest",
+        "source": "src/message_digest.rs",
+        "theorem": "ShrincsProofs.Rust.MessageDigest.stateful_message_digest_spec"
+      },
+      {
+        "function": "chains::walk_public_chains",
+        "source": "src/chains.rs",
+        "theorem": "ShrincsProofs.Rust.Chains.walk_public_chains_spec"
+      },
+      {
+        "function": "wots::wots_c_public_key_from_signature",
+        "source": "src/wots.rs",
+        "theorem": "ShrincsProofs.Rust.WotsC.wots_c_public_key_from_signature_spec"
+      },
+      {
+        "function": "trees::fxmss_root_from_leaf",
+        "source": "src/trees.rs",
+        "theorem": "ShrincsProofs.Rust.Fxmss.fxmss_root_from_leaf_spec"
+      },
+      {
+        "function": "signature::decode_signature",
+        "source": "src/signature.rs",
+        "theorem": "ShrincsProofs.Rust.Verify.decode_signature_spec"
+      },
+      {
+        "function": "verify::PublicKey::from_bytes",
+        "source": "src/verify.rs",
+        "theorem": "ShrincsProofs.Rust.Verify.from_bytes_spec"
+      },
+      {
+        "function": "verify::stateful_root_from_signature",
+        "source": "src/verify.rs",
+        "theorem": "ShrincsProofs.Rust.Verify.stateful_root_spec"
+      },
+      {
+        "function": "address::Address::wots_tw_hash",
+        "source": "src/address.rs",
+        "theorem": "ShrincsProofs.Rust.StatelessAddresses.wots_tw_hash_spec"
+      },
+      {
+        "function": "address::Address::wots_tw_public_key",
+        "source": "src/address.rs",
+        "theorem": "ShrincsProofs.Rust.StatelessAddresses.wots_tw_public_key_spec"
+      },
+      {
+        "function": "address::Address::xmss_tree",
+        "source": "src/address.rs",
+        "theorem": "ShrincsProofs.Rust.StatelessAddresses.xmss_tree_spec"
+      },
+      {
+        "function": "address::Address::fors_tree",
+        "source": "src/address.rs",
+        "theorem": "ShrincsProofs.Rust.StatelessAddresses.fors_tree_spec"
+      },
+      {
+        "function": "address::Address::fors_roots",
+        "source": "src/address.rs",
+        "theorem": "ShrincsProofs.Rust.StatelessAddresses.fors_roots_spec"
+      },
+      {
+        "function": "message_digest::stateless_message_digest",
+        "source": "src/message_digest.rs",
+        "theorem": "ShrincsProofs.Rust.StatelessDigest.stateless_message_digest_spec"
+      },
+      {
+        "function": "message_digest::split_stateless_digest",
+        "source": "src/message_digest.rs",
+        "theorem": "ShrincsProofs.Rust.StatelessDigest.split_stateless_digest_spec"
+      },
+      {
+        "function": "wots::wots_tw_public_key_from_signature",
+        "source": "src/wots.rs",
+        "theorem": "ShrincsProofs.Rust.WotsTw.wots_tw_public_key_from_signature_spec"
+      },
+      {
+        "function": "trees::xmss_root_from_leaf",
+        "source": "src/trees.rs",
+        "theorem": "ShrincsProofs.Rust.Xmss.xmss_root_from_leaf_spec"
+      },
+      {
+        "function": "trees::fors_public_key_from_signature",
+        "source": "src/trees.rs",
+        "theorem": "ShrincsProofs.Rust.Fors.fors_public_key_from_signature_spec"
+      },
+      {
+        "function": "signature::decode_stateless",
+        "source": "src/signature.rs",
+        "theorem": "ShrincsProofs.Rust.StatelessSignature.decode_stateless_spec"
+      },
+      {
+        "function": "verify::hypertree_root",
+        "source": "src/verify.rs",
+        "theorem": "ShrincsProofs.Rust.Hypertree.hypertree_root_spec"
+      },
+      {
+        "function": "verify::verify_with_engine",
+        "source": "src/verify.rs",
+        "theorem": "ShrincsProofs.Rust.VerifyEvery.verify_signature_spec"
+      },
+      {
+        "function": "verify::verify",
+        "source": "src/verify.rs",
+        "theorem": "ShrincsProofs.Rust.VerifyEvery.verify_spec"
+      }
+    ]
+  },
+  "c": {
+    "units": [
+      "library"
+    ],
+    "proofs": [
+      "SpecificationBase2b",
+      "SpecificationIndexes",
+      "SpecificationSha256",
+      "SpecificationAddresses",
+      "SpecificationHashes",
+      "SpecificationStateful",
+      "SpecificationStateless",
+      "SpecificationVerify",
+      "Bytes",
+      "Words",
+      "ProgramLibrary",
+      "Memory",
+      "ProgramStandardLibrary",
+      "ProgramIndexes",
+      "ProgramSha256",
+      "ProgramStream",
+      "ProgramTweakable",
+      "ProgramMessageDigest",
+      "ChainOrder",
+      "ProgramChains",
+      "ProgramWotsC",
+      "ProgramStatelessAddresses",
+      "ProgramTrees",
+      "ProgramSignature",
+      "ProgramVerify",
+      "ProgramFors",
+      "ProgramWotsTw",
+      "ProgramXmss",
+      "ProgramHypertree",
+      "ProgramStatelessDigest",
+      "ProgramConstants",
+      "ProgramStatelessSignature",
+      "ProgramVerifyStateless",
+      "ProgramShrincsVerify",
+      "ProgramProved",
+      "VerifBase2b",
+      "VerifChecksums",
+      "VerifSha256Words",
+      "VerifSha256Rounds",
+      "VerifSha256Blocks",
+      "VerifSha256Compress",
+      "ParameterSizes",
+      "HashFacts",
+      "BigEndian",
+      "VerifEngine",
+      "VerifStream",
+      "VerifDigest",
+      "Cells",
+      "VerifAddresses",
+      "VerifBlocks",
+      "VerifTweakable",
+      "VerifMessageDigest",
+      "VerifChains",
+      "VerifChainWalk",
+      "StatefulFacts",
+      "VerifWotsC",
+      "VerifStatelessAddresses",
+      "VerifTrees",
+      "VerifSignature",
+      "VerifVerify",
+      "VerifFors",
+      "VerifWotsTw",
+      "VerifXmss",
+      "VerifHypertree",
+      "VerifStatelessDigest",
+      "VerifStatelessSignature",
+      "VerifVerifyStateless",
+      "VerifShrincsVerify",
+      "VerifConstants",
+      "LinkingLibrary"
+    ],
+    "allowed_axioms": [
+      "Axioms.prop_ext",
+      "ClassicalDedekindReals.sig_forall_dec",
+      "ClassicalDedekindReals.sig_not_dec",
+      "Classical_Prop.classic",
+      "Ensembles.Extensionality_Ensembles",
+      "FunctionalExtensionality.functional_extensionality_dep"
+    ],
+    "theorems": [
+      {
+        "function": "shrincs_base_2b",
+        "source": "src/indexes.h",
+        "theorem": "VerifBase2b.body_base_2b"
+      },
+      {
+        "function": "shrincs_wots_tw_message_to_indexes",
+        "source": "src/indexes.h",
+        "theorem": "VerifChecksums.body_wots_tw_message_to_indexes"
+      },
+      {
+        "function": "shrincs_wots_c_constant_sum_indexes",
+        "source": "src/indexes.h",
+        "theorem": "VerifChecksums.body_wots_c_constant_sum_indexes"
+      },
+      {
+        "function": "shrincs_compress_block_portable",
+        "source": "src/sha256_portable.h",
+        "theorem": "VerifSha256Compress.body_compress_block"
+      },
+      {
+        "function": "shrincs_compress_two_blocks_portable",
+        "source": "src/sha256_portable.h",
+        "theorem": "VerifSha256Compress.body_compress_two_blocks"
+      },
+      {
+        "function": "shrincs_stream_init",
+        "source": "src/sha256_stream.h",
+        "theorem": "VerifStream.body_stream_init",
+        "same_as_rust": "sha256_stream::Sha256Stream::new"
+      },
+      {
+        "function": "shrincs_stream_resume",
+        "source": "src/sha256_stream.h",
+        "theorem": "VerifStream.body_stream_resume",
+        "same_as_rust": "sha256_stream::Sha256Stream::resume"
+      },
+      {
+        "function": "shrincs_stream_update",
+        "source": "src/sha256_stream.h",
+        "theorem": "VerifStream.body_stream_update",
+        "same_as_rust": "sha256_stream::Sha256Stream::update"
+      },
+      {
+        "function": "shrincs_stream_finalize",
+        "source": "src/sha256_stream.h",
+        "theorem": "VerifDigest.body_stream_finalize",
+        "same_as_rust": "sha256_stream::Sha256Stream::finalize"
+      },
+      {
+        "function": "shrincs_sha256_of_parts",
+        "source": "src/sha256_stream.h",
+        "theorem": "VerifDigest.body_sha256_of_parts"
+      },
+      {
+        "function": "shrincs_address_write_wots_c_hash",
+        "source": "src/address.h",
+        "theorem": "VerifAddresses.body_address_write_wots_c_hash",
+        "same_as_rust": "address::Address::wots_c_hash"
+      },
+      {
+        "function": "shrincs_address_write_wots_c_public_key",
+        "source": "src/address.h",
+        "theorem": "VerifAddresses.body_address_write_wots_c_public_key",
+        "same_as_rust": "address::Address::wots_c_public_key"
+      },
+      {
+        "function": "shrincs_address_write_wots_c_grind",
+        "source": "src/address.h",
+        "theorem": "VerifAddresses.body_address_write_wots_c_grind",
+        "same_as_rust": "address::Address::wots_c_grind"
+      },
+      {
+        "function": "shrincs_address_write_fxmss_tree",
+        "source": "src/address.h",
+        "theorem": "VerifAddresses.body_address_write_fxmss_tree",
+        "same_as_rust": "address::Address::fxmss_tree"
+      },
+      {
+        "function": "shrincs_f_block",
+        "source": "src/tweakable.h",
+        "theorem": "VerifTweakable.body_f_block",
+        "same_as_rust": "tweakable::f_block"
+      },
+      {
+        "function": "shrincs_set_chain_step",
+        "source": "src/tweakable.h",
+        "theorem": "VerifTweakable.body_set_chain_step",
+        "same_as_rust": "tweakable::set_chain_step"
+      },
+      {
+        "function": "shrincs_chain_value",
+        "source": "src/tweakable.h",
+        "theorem": "VerifTweakable.body_chain_value",
+        "same_as_rust": "tweakable::chain_value"
+      },
+      {
+        "function": "shrincs_tweakable_init",
+        "source": "src/tweakable.h",
+        "theorem": "VerifTweakable.body_tweakable_init",
+        "same_as_rust": "tweakable::TweakableHash::new"
+      },
+      {
+        "function": "shrincs_hash_blocks",
+        "source": "src/tweakable.h",
+        "theorem": "VerifTweakable.body_hash_blocks",
+        "same_as_rust": "tweakable::TweakableHash::hash_blocks"
+      },
+      {
+        "function": "shrincs_node_hash",
+        "source": "src/tweakable.h",
+        "theorem": "VerifTweakable.body_node_hash",
+        "same_as_rust": "tweakable::TweakableHash::node_hash"
+      },
+      {
+        "function": "shrincs_grind_hash",
+        "source": "src/tweakable.h",
+        "theorem": "VerifTweakable.body_grind_hash",
+        "same_as_rust": "tweakable::TweakableHash::grind_hash"
+      },
+      {
+        "function": "shrincs_compress_values",
+        "source": "src/tweakable.h",
+        "theorem": "VerifTweakable.body_compress_values",
+        "same_as_rust": "tweakable::TweakableHash::compress_values"
+      },
+      {
+        "function": "shrincs_encode_leaf_position",
+        "source": "src/message_digest.h",
+        "theorem": "VerifMessageDigest.body_encode_leaf_position",
+        "same_as_rust": "message_digest::encode_leaf_position"
+      },
+      {
+        "function": "shrincs_bound_message_init",
+        "source": "src/message_digest.h",
+        "theorem": "VerifMessageDigest.body_bound_message_init",
+        "same_as_rust": "message_digest::BoundMessage::new"
+      },
+      {
+        "function": "shrincs_stateful_message_digest",
+        "source": "src/message_digest.h",
+        "theorem": "VerifMessageDigest.body_stateful_message_digest",
+        "same_as_rust": "message_digest::stateful_message_digest"
+      },
+      {
+        "function": "shrincs_walk_chains",
+        "source": "src/chains.h",
+        "theorem": "VerifChainWalk.body_walk_chains",
+        "same_as_rust": "chains::walk_public_chains"
+      },
+      {
+        "function": "shrincs_wots_c_public_key_from_signature",
+        "source": "src/wots.h",
+        "theorem": "VerifWotsC.body_wots_c_public_key_from_signature",
+        "same_as_rust": "wots::wots_c_public_key_from_signature"
+      },
+      {
+        "function": "shrincs_fxmss_root_from_leaf",
+        "source": "src/trees.h",
+        "theorem": "VerifTrees.body_fxmss_root_from_leaf",
+        "same_as_rust": "trees::fxmss_root_from_leaf"
+      },
+      {
+        "function": "shrincs_decode_signature",
+        "source": "src/signature.h",
+        "theorem": "VerifShrincsVerify.body_decode_signature",
+        "same_as_rust": "signature::decode_signature"
+      },
+      {
+        "function": "shrincs_stateful_root_from_signature",
+        "source": "src/verify.h",
+        "theorem": "VerifVerify.body_stateful_root_from_signature",
+        "same_as_rust": "verify::stateful_root_from_signature"
+      },
+      {
+        "function": "shrincs_address_write_wots_tw_hash",
+        "source": "src/address.h",
+        "theorem": "VerifStatelessAddresses.body_address_write_wots_tw_hash",
+        "same_as_rust": "address::Address::wots_tw_hash"
+      },
+      {
+        "function": "shrincs_address_write_wots_tw_public_key",
+        "source": "src/address.h",
+        "theorem": "VerifStatelessAddresses.body_address_write_wots_tw_public_key",
+        "same_as_rust": "address::Address::wots_tw_public_key"
+      },
+      {
+        "function": "shrincs_address_write_xmss_tree",
+        "source": "src/address.h",
+        "theorem": "VerifStatelessAddresses.body_address_write_xmss_tree",
+        "same_as_rust": "address::Address::xmss_tree"
+      },
+      {
+        "function": "shrincs_address_write_fors_tree",
+        "source": "src/address.h",
+        "theorem": "VerifStatelessAddresses.body_address_write_fors_tree",
+        "same_as_rust": "address::Address::fors_tree"
+      },
+      {
+        "function": "shrincs_address_write_fors_roots",
+        "source": "src/address.h",
+        "theorem": "VerifStatelessAddresses.body_address_write_fors_roots",
+        "same_as_rust": "address::Address::fors_roots"
+      },
+      {
+        "function": "shrincs_stateless_message_digest",
+        "source": "src/message_digest.h",
+        "theorem": "VerifStatelessDigest.body_stateless_message_digest",
+        "same_as_rust": "message_digest::stateless_message_digest"
+      },
+      {
+        "function": "shrincs_split_stateless_digest",
+        "source": "src/message_digest.h",
+        "theorem": "VerifStatelessDigest.body_split_stateless_digest",
+        "same_as_rust": "message_digest::split_stateless_digest"
+      },
+      {
+        "function": "shrincs_fors_public_key_in_tree",
+        "source": "src/trees.h",
+        "theorem": "VerifFors.body_fors_public_key_in_tree",
+        "same_as_rust": "trees::fors_public_key_from_signature"
+      },
+      {
+        "function": "shrincs_wots_tw_public_key_in_tree",
+        "source": "src/wots.h",
+        "theorem": "VerifWotsTw.body_wots_tw_public_key_in_tree",
+        "same_as_rust": "wots::wots_tw_public_key_from_signature"
+      },
+      {
+        "function": "shrincs_xmss_root_in_tree",
+        "source": "src/trees.h",
+        "theorem": "VerifXmss.body_xmss_root_in_tree",
+        "same_as_rust": "trees::xmss_root_from_leaf"
+      },
+      {
+        "function": "shrincs_hypertree_root",
+        "source": "src/verify.h",
+        "theorem": "VerifHypertree.body_hypertree_root",
+        "same_as_rust": "verify::hypertree_root"
+      },
+      {
+        "function": "shrincs_decode_stateless",
+        "source": "src/signature.h",
+        "theorem": "VerifStatelessSignature.body_decode_stateless",
+        "same_as_rust": "signature::decode_stateless"
+      },
+      {
+        "function": "shrincs_verify",
+        "source": "src/shrincs.c",
+        "theorem": "VerifShrincsVerify.body_shrincs_verify",
+        "same_as_rust": "verify::verify_with_engine"
+      }
+    ],
+    "joined_by": [
+      "LinkingLibrary.every_function_keeps_its_promise",
+      "VerifConstants.constants_are_variables_of_the_program",
+      "VerifConstants.constants_hold_what_the_specification_says"
+    ]
+  },
+  "equality_in_lean": {
+    "modules": [
+      "ShrincsProofs.Export.Same"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "theorems": [
+      {
+        "function": "shrincs_verify",
+        "source": "ShrincsProofs/Export/Specification.lean",
+        "theorem": "ShrincsProofs.Export.shrincsVerify_same"
+      }
+    ]
+  },
+  "equality_in_rocq": {
+    "modules": [
+      "ImportSpecification",
+      "SameNumbers",
+      "SameSpecification",
+      "SameSha256",
+      "SameVerify"
+    ],
+    "allowed_axioms": [
+      "definitional UIP"
+    ],
+    "theorems": [
+      {
+        "function": "shrincs_verify",
+        "source": "c/import/specification.txt",
+        "theorem": "SameVerify.the_two_specifications_agree"
+      }
+    ]
+  }
+}

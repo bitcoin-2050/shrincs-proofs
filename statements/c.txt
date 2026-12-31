@@ -1,0 +1,243 @@
+VerifBase2b.body_base_2b
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramIndexes.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_base_2b ProgramIndexes.base_2b_spec
+VerifChecksums.body_wots_tw_message_to_indexes
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramIndexes.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_wots_tw_message_to_indexes
+         ProgramIndexes.wots_tw_message_to_indexes_spec
+VerifChecksums.body_wots_c_constant_sum_indexes
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramIndexes.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_wots_c_constant_sum_indexes
+         ProgramIndexes.wots_c_constant_sum_indexes_spec
+VerifSha256Compress.body_compress_block
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramSha256.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_compress_block_portable
+         ProgramSha256.compress_block_spec
+VerifSha256Compress.body_compress_two_blocks
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramSha256.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_compress_two_blocks_portable
+         ProgramSha256.compress_two_blocks_spec
+VerifStream.body_stream_init
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramStream.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_stream_init ProgramStream.stream_init_spec
+VerifStream.body_stream_resume
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramStream.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_stream_resume ProgramStream.stream_resume_spec
+VerifStream.body_stream_update
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramStream.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_stream_update ProgramStream.stream_update_spec
+VerifDigest.body_stream_finalize
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramStream.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_stream_finalize ProgramStream.stream_finalize_spec
+VerifDigest.body_sha256_of_parts
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramStream.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_sha256_of_parts ProgramStream.sha256_of_parts_spec
+VerifAddresses.body_address_write_wots_c_hash
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramTweakable.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_address_write_wots_c_hash
+         ProgramTweakable.address_write_wots_c_hash_spec
+VerifAddresses.body_address_write_wots_c_public_key
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramTweakable.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_address_write_wots_c_public_key
+         ProgramTweakable.address_write_wots_c_public_key_spec
+VerifAddresses.body_address_write_wots_c_grind
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramTweakable.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_address_write_wots_c_grind
+         ProgramTweakable.address_write_wots_c_grind_spec
+VerifAddresses.body_address_write_fxmss_tree
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramTweakable.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_address_write_fxmss_tree
+         ProgramTweakable.address_write_fxmss_tree_spec
+VerifTweakable.body_f_block
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramTweakable.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_f_block ProgramTweakable.f_block_spec
+VerifTweakable.body_set_chain_step
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramTweakable.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_set_chain_step
+         ProgramTweakable.set_chain_step_spec
+VerifTweakable.body_chain_value
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramTweakable.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_chain_value ProgramTweakable.chain_value_spec
+VerifTweakable.body_tweakable_init
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramTweakable.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_tweakable_init
+         ProgramTweakable.tweakable_init_spec
+VerifTweakable.body_hash_blocks
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramTweakable.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_hash_blocks ProgramTweakable.hash_blocks_spec
+VerifTweakable.body_node_hash
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramTweakable.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_node_hash ProgramTweakable.node_hash_spec
+VerifTweakable.body_grind_hash
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramTweakable.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_grind_hash ProgramTweakable.grind_hash_spec
+VerifTweakable.body_compress_values
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramTweakable.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_compress_values
+         ProgramTweakable.compress_values_spec
+VerifMessageDigest.body_encode_leaf_position
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramMessageDigest.Gprog
+         ProgramLibrary.CompSpecs library.f_shrincs_encode_leaf_position
+         ProgramMessageDigest.encode_leaf_position_spec
+VerifMessageDigest.body_bound_message_init
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramMessageDigest.Gprog
+         ProgramLibrary.CompSpecs library.f_shrincs_bound_message_init
+         ProgramMessageDigest.bound_message_init_spec
+VerifMessageDigest.body_stateful_message_digest
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramMessageDigest.Gprog
+         ProgramLibrary.CompSpecs library.f_shrincs_stateful_message_digest
+         ProgramMessageDigest.stateful_message_digest_spec
+VerifChainWalk.body_walk_chains
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramChains.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_walk_chains ProgramChains.walk_chains_spec
+VerifWotsC.body_wots_c_public_key_from_signature
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramProved.wots_c_counts_on
+         ProgramLibrary.CompSpecs
+         library.f_shrincs_wots_c_public_key_from_signature
+         ProgramWotsC.wots_c_public_key_from_signature_spec
+VerifTrees.body_fxmss_root_from_leaf
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramTrees.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_fxmss_root_from_leaf
+         ProgramTrees.fxmss_root_from_leaf_spec
+VerifShrincsVerify.body_decode_signature
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramShrincsVerify.Gprog
+         ProgramLibrary.CompSpecs library.f_shrincs_decode_signature
+         ProgramShrincsVerify.decode_signature_spec
+VerifVerify.body_stateful_root_from_signature
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramVerify.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_stateful_root_from_signature
+         ProgramVerify.stateful_root_from_signature_spec
+VerifStatelessAddresses.body_address_write_wots_tw_hash
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramStatelessAddresses.Gprog
+         ProgramLibrary.CompSpecs
+         library.f_shrincs_address_write_wots_tw_hash
+         ProgramStatelessAddresses.address_write_wots_tw_hash_spec
+VerifStatelessAddresses.body_address_write_wots_tw_public_key
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramStatelessAddresses.Gprog
+         ProgramLibrary.CompSpecs
+         library.f_shrincs_address_write_wots_tw_public_key
+         ProgramStatelessAddresses.address_write_wots_tw_public_key_spec
+VerifStatelessAddresses.body_address_write_xmss_tree
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramStatelessAddresses.Gprog
+         ProgramLibrary.CompSpecs library.f_shrincs_address_write_xmss_tree
+         ProgramStatelessAddresses.address_write_xmss_tree_spec
+VerifStatelessAddresses.body_address_write_fors_tree
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramStatelessAddresses.Gprog
+         ProgramLibrary.CompSpecs library.f_shrincs_address_write_fors_tree
+         ProgramStatelessAddresses.address_write_fors_tree_spec
+VerifStatelessAddresses.body_address_write_fors_roots
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramStatelessAddresses.Gprog
+         ProgramLibrary.CompSpecs library.f_shrincs_address_write_fors_roots
+         ProgramStatelessAddresses.address_write_fors_roots_spec
+VerifStatelessDigest.body_stateless_message_digest
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramStatelessDigest.Gprog
+         ProgramLibrary.CompSpecs library.f_shrincs_stateless_message_digest
+         ProgramStatelessDigest.stateless_message_digest_spec
+VerifStatelessDigest.body_split_stateless_digest
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramStatelessDigest.Gprog
+         ProgramLibrary.CompSpecs library.f_shrincs_split_stateless_digest
+         ProgramStatelessDigest.split_stateless_digest_spec
+VerifFors.body_fors_public_key_in_tree
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramProved.fors_counts_on
+         ProgramLibrary.CompSpecs library.f_shrincs_fors_public_key_in_tree
+         ProgramFors.fors_public_key_in_tree_spec
+VerifWotsTw.body_wots_tw_public_key_in_tree
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramProved.wots_tw_counts_on
+         ProgramLibrary.CompSpecs
+         library.f_shrincs_wots_tw_public_key_in_tree
+         ProgramWotsTw.wots_tw_public_key_in_tree_spec
+VerifXmss.body_xmss_root_in_tree
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramXmss.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_xmss_root_in_tree
+         ProgramXmss.xmss_root_in_tree_spec
+VerifHypertree.body_hypertree_root
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramHypertree.Gprog ProgramLibrary.CompSpecs
+         library.f_shrincs_hypertree_root
+         ProgramHypertree.hypertree_root_spec
+VerifStatelessSignature.body_decode_stateless
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramStatelessSignature.Gprog
+         ProgramLibrary.CompSpecs library.f_shrincs_decode_stateless
+         ProgramStatelessSignature.decode_stateless_spec
+VerifShrincsVerify.body_shrincs_verify
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Defs.semax_body
+         ProgramLibrary.Vprog ProgramShrincsVerify.Gprog
+         ProgramLibrary.CompSpecs library.f_shrincs_verify
+         ProgramShrincsVerify.shrincs_verify_spec
+LinkingLibrary.every_function_keeps_its_promise
+     : @SeparationLogicAsLogicSoundness.MainTheorem.CSHL_PracticalLogic.CSHL_MinimumLogic.CSHL_Def.semax_func
+         NullExtension.Espec ProgramLibrary.Vprog ProgramProved.every_promise
+         ProgramLibrary.CompSpecs
+         (@Globalenvs.Genv.globalenv (Ctypes.fundef Clight.function)
+            Ctypes.type
+            (@Ctypes.program_of_program Clight.function library.prog))
+         ProgramProved.proved_functions ProgramProved.proved_promises
+VerifConstants.constants_are_variables_of_the_program
+     : @ListDef.Forall (AST.ident * AST.globvar Ctypes.type)
+         (fun '(name, variable) =>
+          @List.In
+            (AST.ident *
+             AST.globdef (Ctypes.fundef Clight.function) Ctypes.type)
+            (name,
+             @AST.Gvar (Ctypes.fundef Clight.function) Ctypes.type variable)
+            (@Ctypes.prog_defs Clight.function library.prog) /\
+          @AST.gvar_readonly Ctypes.type variable = true /\
+          @AST.gvar_volatile Ctypes.type variable = false)
+         ProgramConstants.constant_variables
+VerifConstants.constants_hold_what_the_specification_says
+     : forall gv : AST.ident -> Values.val,
+       @ListDef.Forall (AST.ident * AST.globvar Ctypes.type)
+         (fun '(name, _) => val_lemmas.headptr (gv name))
+         ProgramConstants.constant_variables ->
+       @seplog.derives mpred.mpred SeparationLogic.Nveric
+         (base.fold_right_sepcon
+            (@ListDef.map (AST.ident * AST.globvar Ctypes.type) mpred.mpred
+               (SeparationLogic.globvar2pred gv)
+               ProgramConstants.constant_variables))
+         (@seplog.sepcon mpred.mpred SeparationLogic.Nveric
+            SeparationLogic.Sveric
+            (@seplog.sepcon mpred.mpred SeparationLogic.Nveric
+               SeparationLogic.Sveric (ProgramSha256.constants_in_memory gv)
+               (ProgramStream.initial_state_in_memory gv))
+            (ProgramStatelessDigest.stateless_zeros_in_memory gv))

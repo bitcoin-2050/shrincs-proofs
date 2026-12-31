@@ -1,0 +1,23 @@
+# Private notes of the author, never published.
+/PLAN.md
+# Build outputs.
+.lake/
+_build/
+*.vo
+*.vok
+*.vos
+*.glob
+.*.aux
+# Files of CompCert and files produced by clightgen: never in a public repository until their
+# licence for publication is settled (INRIA Non-Commercial License Agreement).
+/c/generated-clightgen/
+# Outputs of tools/check_proofs.py.
+/_build/
+__pycache__/
+# What Lean's exporter writes. Its text form for Rocq, c/import/specification.txt, is kept: tools/check_proofs.py exports
+# it again and compares.
+/c/import/*.ndjson
+.lia.cache
+.nia.cache
+# Outputs of reproduce.sh.
+/reproduce-results/

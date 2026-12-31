@@ -1,0 +1,1194 @@
+theorem ShrincsProofs.Rust.Base2b.base_2b_spec :
+  ∀ (OUT : Aeneas.Std.Usize) (bytes : Aeneas.Std.Slice Aeneas.Std.U8) (bits : Aeneas.Std.U32),
+    OfNat.ofNat 1 ≤ Aeneas.Std.UScalar.val bits →
+      Aeneas.Std.UScalar.val bits ≤ OfNat.ofNat 16 →
+        OfNat.ofNat 2 * Aeneas.Std.UScalar.val OUT ≤ Aeneas.Std.Usize.max →
+          Aeneas.Std.WP.spec (bitcoin2050_shrincs.indexes.base_2b OUT bytes bits) fun values =>
+            List.map (fun x => Aeneas.Std.UScalar.val x) values.val =
+              ShrincsProofs.Spec.base2b (ShrincsProofs.Rust.Base2b.bytesOf bytes) (Aeneas.Std.UScalar.val bits)
+                (Aeneas.Std.UScalar.val OUT)
+  bitcoin2050_shrincs.indexes.base_2b: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.base2b: ShrincsProofs.Spec.Base2b
+def ShrincsProofs.Rust.Base2b.bytesOf :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes.val
+theorem ShrincsProofs.Rust.Checksums.wots_tw_message_to_indexes_spec :
+  ∀ (message : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.indexes.wots_tw_message_to_indexes message) fun chainIndexes =>
+      List.map (fun x => Aeneas.Std.UScalar.val x) chainIndexes.val =
+        ShrincsProofs.Spec.wotsTwMessageToIndexes (List.map (fun x => Aeneas.Std.UScalar.val x) message.val)
+  bitcoin2050_shrincs.indexes.wots_tw_message_to_indexes: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.wotsTwMessageToIndexes: ShrincsProofs.Spec.Indexes
+theorem ShrincsProofs.Rust.Checksums.wots_c_constant_sum_indexes_spec :
+  ∀ (grindHash : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.indexes.wots_c_constant_sum_indexes grindHash) fun result =>
+      Option.map (fun chainIndexes => List.map (fun x => Aeneas.Std.UScalar.val x) chainIndexes.val) result =
+        ShrincsProofs.Spec.wotsCConstantSumIndexes (List.map (fun x => Aeneas.Std.UScalar.val x) grindHash.val)
+  bitcoin2050_shrincs.indexes.wots_c_constant_sum_indexes: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.wotsCConstantSumIndexes: ShrincsProofs.Spec.Indexes
+theorem ShrincsProofs.Rust.Sha256.compress_block_spec :
+  ∀ (state : Aeneas.Std.Array Aeneas.Std.U32 (OfNat.ofNat 8)#usize)
+    (block : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 64)#usize),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.sha256_portable.compress_block state block) fun result =>
+      ShrincsProofs.Rust.Sha256.hashWordsOf result =
+        ShrincsProofs.Spec.Sha256.compress (ShrincsProofs.Rust.Sha256.hashWordsOf state)
+          (ShrincsProofs.Spec.Sha256.blockWords (List.map (fun x => Aeneas.Std.UScalar.val x) block.val))
+  bitcoin2050_shrincs.sha256_portable.compress_block: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.Sha256.HashWords: ShrincsProofs.Spec.Sha256
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+  ShrincsProofs.Spec.Sha256.compress: ShrincsProofs.Spec.Sha256
+  ShrincsProofs.Spec.Sha256.blockWords: ShrincsProofs.Spec.Sha256
+theorem ShrincsProofs.Rust.Sha256.compress_two_blocks_spec :
+  ∀ (stateA stateB : Aeneas.Std.Array Aeneas.Std.U32 (OfNat.ofNat 8)#usize)
+    (blockA blockB : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 64)#usize),
+    Aeneas.Std.WP.spec
+      (bitcoin2050_shrincs.sha256_portable.compress_two_blocks
+        (Aeneas.Std.Array.make (OfNat.ofNat 2)#usize [stateA, stateB] ⋯)
+        (Aeneas.Std.Array.make (OfNat.ofNat 2)#usize [blockA, blockB] ⋯))
+      fun result =>
+      ∃ resultA resultB,
+        result = Aeneas.Std.Array.make (OfNat.ofNat 2)#usize [resultA, resultB] ⋯ ∧
+          ShrincsProofs.Rust.Sha256.hashWordsOf resultA =
+              ShrincsProofs.Spec.Sha256.compress (ShrincsProofs.Rust.Sha256.hashWordsOf stateA)
+                (ShrincsProofs.Spec.Sha256.blockWords (List.map (fun x => Aeneas.Std.UScalar.val x) blockA.val)) ∧
+            ShrincsProofs.Rust.Sha256.hashWordsOf resultB =
+              ShrincsProofs.Spec.Sha256.compress (ShrincsProofs.Rust.Sha256.hashWordsOf stateB)
+                (ShrincsProofs.Spec.Sha256.blockWords (List.map (fun x => Aeneas.Std.UScalar.val x) blockB.val))
+  bitcoin2050_shrincs.sha256_portable.compress_two_blocks: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.Sha256.HashWords: ShrincsProofs.Spec.Sha256
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+  ShrincsProofs.Spec.Sha256.compress: ShrincsProofs.Spec.Sha256
+  ShrincsProofs.Spec.Sha256.blockWords: ShrincsProofs.Spec.Sha256
+theorem ShrincsProofs.Rust.Sha256Stream.new_spec :
+  Aeneas.Std.WP.spec bitcoin2050_shrincs.sha256_stream.Sha256Stream.new fun stream =>
+    ShrincsProofs.Rust.Sha256Stream.Absorbed stream []
+  bitcoin2050_shrincs.sha256_stream.Sha256Stream: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.sha256_stream.Sha256Stream.new: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Sha256Stream.Absorbed :=
+  fun stream message =>
+    ShrincsProofs.Rust.Sha256.hashWordsOf stream.state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash message ∧
+      Aeneas.Std.UScalar.val stream.pending_len_bytes = message.length % OfNat.ofNat 64 ∧
+        List.take (message.length % OfNat.ofNat 64) (ShrincsProofs.Rust.Copies.byteValues stream.pending.val) =
+            List.drop (OfNat.ofNat 64 * (message.length / OfNat.ofNat 64)) message ∧
+          Aeneas.Std.UScalar.val stream.absorbed_len_bytes = message.length % OfNat.ofNat 2 ^ OfNat.ofNat 64
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+theorem ShrincsProofs.Rust.Sha256Stream.resume_spec :
+  ∀ (state : Aeneas.Std.Array Aeneas.Std.U32 (OfNat.ofNat 8)#usize) (count : Aeneas.Std.U64) (first : List ℕ),
+    first.length % OfNat.ofNat 64 = OfNat.ofNat 0 →
+      ShrincsProofs.Rust.Sha256.hashWordsOf state =
+          ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash first →
+        Aeneas.Std.UScalar.val count = first.length →
+          Aeneas.Std.WP.spec (bitcoin2050_shrincs.sha256_stream.Sha256Stream.resume state count) fun stream =>
+            ShrincsProofs.Rust.Sha256Stream.Absorbed stream first
+  ShrincsProofs.Spec.Sha256.HashWords: ShrincsProofs.Spec.Sha256
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+  ShrincsProofs.Spec.Sha256.hashBlocks: ShrincsProofs.Spec.Sha256
+  ShrincsProofs.Spec.Sha256.initialHash: ShrincsProofs.Spec.Sha256
+  bitcoin2050_shrincs.sha256_stream.Sha256Stream: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.sha256_stream.Sha256Stream.resume: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Sha256Stream.Absorbed :=
+  fun stream message =>
+    ShrincsProofs.Rust.Sha256.hashWordsOf stream.state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash message ∧
+      Aeneas.Std.UScalar.val stream.pending_len_bytes = message.length % OfNat.ofNat 64 ∧
+        List.take (message.length % OfNat.ofNat 64) (ShrincsProofs.Rust.Copies.byteValues stream.pending.val) =
+            List.drop (OfNat.ofNat 64 * (message.length / OfNat.ofNat 64)) message ∧
+          Aeneas.Std.UScalar.val stream.absorbed_len_bytes = message.length % OfNat.ofNat 2 ^ OfNat.ofNat 64
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+theorem ShrincsProofs.Rust.Sha256Stream.update_spec :
+  ∀ (stream : bitcoin2050_shrincs.sha256_stream.Sha256Stream) (hashing : bitcoin2050_shrincs.engine.HashEngine)
+    (data : Aeneas.Std.Slice Aeneas.Std.U8) (message : List ℕ),
+    ShrincsProofs.Rust.Sha256Stream.Absorbed stream message →
+      Aeneas.Std.WP.spec (stream.update hashing data) fun result =>
+        ShrincsProofs.Rust.Sha256Stream.Absorbed result.1 (message ++ ShrincsProofs.Rust.Copies.byteValues data.val)
+  bitcoin2050_shrincs.sha256_stream.Sha256Stream: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.engine.HashEngine: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Sha256Stream.Absorbed :=
+  fun stream message =>
+    ShrincsProofs.Rust.Sha256.hashWordsOf stream.state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash message ∧
+      Aeneas.Std.UScalar.val stream.pending_len_bytes = message.length % OfNat.ofNat 64 ∧
+        List.take (message.length % OfNat.ofNat 64) (ShrincsProofs.Rust.Copies.byteValues stream.pending.val) =
+            List.drop (OfNat.ofNat 64 * (message.length / OfNat.ofNat 64)) message ∧
+          Aeneas.Std.UScalar.val stream.absorbed_len_bytes = message.length % OfNat.ofNat 2 ^ OfNat.ofNat 64
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  bitcoin2050_shrincs.sha256_stream.Sha256Stream.update: ShrincsProofs.Rust.Extracted.Crate
+theorem ShrincsProofs.Rust.Sha256Stream.finalize_spec :
+  ∀ (stream : bitcoin2050_shrincs.sha256_stream.Sha256Stream) (hashing : bitcoin2050_shrincs.engine.HashEngine)
+    (message : List ℕ),
+    ShrincsProofs.Rust.Sha256Stream.Absorbed stream message →
+      message.length < OfNat.ofNat 2 ^ OfNat.ofNat 61 →
+        Aeneas.Std.WP.spec (stream.finalize hashing) fun result =>
+          ShrincsProofs.Rust.Copies.byteValues result.1.val = ShrincsProofs.Spec.Sha256.sha256 message
+  bitcoin2050_shrincs.sha256_stream.Sha256Stream: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.engine.HashEngine: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Sha256Stream.Absorbed :=
+  fun stream message =>
+    ShrincsProofs.Rust.Sha256.hashWordsOf stream.state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash message ∧
+      Aeneas.Std.UScalar.val stream.pending_len_bytes = message.length % OfNat.ofNat 64 ∧
+        List.take (message.length % OfNat.ofNat 64) (ShrincsProofs.Rust.Copies.byteValues stream.pending.val) =
+            List.drop (OfNat.ofNat 64 * (message.length / OfNat.ofNat 64)) message ∧
+          Aeneas.Std.UScalar.val stream.absorbed_len_bytes = message.length % OfNat.ofNat 2 ^ OfNat.ofNat 64
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  bitcoin2050_shrincs.sha256_stream.Sha256Stream.finalize: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.Sha256.sha256: ShrincsProofs.Spec.Sha256
+theorem ShrincsProofs.Rust.Addresses.wots_c_hash_spec :
+  ∀ (node : bitcoin2050_shrincs.address.AddressPrefix) (chainIndex : Aeneas.Std.U32),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.address.Address.wots_c_hash node chainIndex) fun result =>
+      ShrincsProofs.Rust.Addresses.addressValues result =
+        ShrincsProofs.Spec.wotsCHashAddress (Aeneas.Std.UScalar.val node.height) (Aeneas.Std.UScalar.val node.index)
+          (Aeneas.Std.UScalar.val chainIndex) (OfNat.ofNat 0)
+  bitcoin2050_shrincs.address.AddressPrefix: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address.wots_c_hash: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.wotsCHashAddress: ShrincsProofs.Spec.Addresses
+theorem ShrincsProofs.Rust.Addresses.wots_c_public_key_spec :
+  ∀ (node : bitcoin2050_shrincs.address.AddressPrefix),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.address.Address.wots_c_public_key node) fun result =>
+      ShrincsProofs.Rust.Addresses.addressValues result =
+        ShrincsProofs.Spec.wotsCPublicKeyAddress (Aeneas.Std.UScalar.val node.height)
+          (Aeneas.Std.UScalar.val node.index)
+  bitcoin2050_shrincs.address.AddressPrefix: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address.wots_c_public_key: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.wotsCPublicKeyAddress: ShrincsProofs.Spec.Addresses
+theorem ShrincsProofs.Rust.Addresses.wots_c_grind_spec :
+  ∀ (node : bitcoin2050_shrincs.address.AddressPrefix),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.address.Address.wots_c_grind node) fun result =>
+      ShrincsProofs.Rust.Addresses.addressValues result =
+        ShrincsProofs.Spec.wotsCGrindAddress (Aeneas.Std.UScalar.val node.height) (Aeneas.Std.UScalar.val node.index)
+  bitcoin2050_shrincs.address.AddressPrefix: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address.wots_c_grind: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.wotsCGrindAddress: ShrincsProofs.Spec.Addresses
+theorem ShrincsProofs.Rust.Addresses.fxmss_tree_spec :
+  ∀ (node : bitcoin2050_shrincs.address.AddressPrefix),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.address.Address.fxmss_tree node) fun result =>
+      ShrincsProofs.Rust.Addresses.addressValues result =
+        ShrincsProofs.Spec.fxmssTreeAddress (Aeneas.Std.UScalar.val node.height) (Aeneas.Std.UScalar.val node.index)
+  bitcoin2050_shrincs.address.AddressPrefix: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address.fxmss_tree: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.fxmssTreeAddress: ShrincsProofs.Spec.Addresses
+theorem ShrincsProofs.Rust.Addresses.with_chain_index_spec :
+  ∀ (start : bitcoin2050_shrincs.address.Address) (chainIndex : Aeneas.Std.U32),
+    Aeneas.Std.WP.spec (start.with_chain_index chainIndex) fun result =>
+      ShrincsProofs.Rust.Addresses.addressValues result =
+        List.take (OfNat.ofNat 14) (ShrincsProofs.Rust.Addresses.addressValues start) ++
+            ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 4) (Aeneas.Std.UScalar.val chainIndex) ++
+          List.drop (OfNat.ofNat 18) (ShrincsProofs.Rust.Addresses.addressValues start)
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address.with_chain_index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.Sha256.bigEndian: ShrincsProofs.Spec.Sha256
+theorem ShrincsProofs.Rust.TweakableHashes.f_block_spec :
+  ∀ (tweak : bitcoin2050_shrincs.address.Address) (input : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.tweakable.f_block tweak input) fun block =>
+      ShrincsProofs.Rust.Copies.byteValues block.val =
+        ShrincsProofs.Rust.TweakableHashes.paddedTail
+          (ShrincsProofs.Rust.Addresses.addressValues tweak ++ ShrincsProofs.Rust.Copies.byteValues input.val)
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.tweakable.f_block: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+def ShrincsProofs.Rust.TweakableHashes.paddedTail :=
+  fun tail =>
+    tail ++ [OfNat.ofNat 128] ++ List.replicate (OfNat.ofNat 55 - tail.length) (OfNat.ofNat 0) ++
+      ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 8) (OfNat.ofNat 8 * (OfNat.ofNat 64 + tail.length))
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+theorem ShrincsProofs.Rust.TweakableHashes.set_chain_step_spec :
+  ∀ (block : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 64)#usize) (hashIndex : Aeneas.Std.U32)
+    (value : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize) (tweak before : List ℕ),
+    ShrincsProofs.Rust.Copies.byteValues block.val = ShrincsProofs.Rust.TweakableHashes.paddedTail (tweak ++ before) →
+      tweak.length = OfNat.ofNat 22 →
+        before.length = OfNat.ofNat 16 →
+          Aeneas.Std.WP.spec (bitcoin2050_shrincs.tweakable.set_chain_step block hashIndex value) fun result =>
+            ShrincsProofs.Rust.Copies.byteValues result.val =
+              ShrincsProofs.Rust.TweakableHashes.paddedTail
+                (List.take (OfNat.ofNat 18) tweak ++
+                    ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 4) (Aeneas.Std.UScalar.val hashIndex) ++
+                  ShrincsProofs.Rust.Copies.byteValues value.val)
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+def ShrincsProofs.Rust.TweakableHashes.paddedTail :=
+  fun tail =>
+    tail ++ [OfNat.ofNat 128] ++ List.replicate (OfNat.ofNat 55 - tail.length) (OfNat.ofNat 0) ++
+      ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 8) (OfNat.ofNat 8 * (OfNat.ofNat 64 + tail.length))
+  ShrincsProofs.Spec.Sha256.bigEndian: ShrincsProofs.Spec.Sha256
+  bitcoin2050_shrincs.tweakable.set_chain_step: ShrincsProofs.Rust.Extracted.Crate
+theorem ShrincsProofs.Rust.TweakableHashes.chain_value_spec :
+  ∀ (block : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 64)#usize) (tweak value : List ℕ),
+    ShrincsProofs.Rust.Copies.byteValues block.val = ShrincsProofs.Rust.TweakableHashes.paddedTail (tweak ++ value) →
+      tweak.length = OfNat.ofNat 22 →
+        value.length = OfNat.ofNat 16 →
+          Aeneas.Std.WP.spec (bitcoin2050_shrincs.tweakable.chain_value block) fun result =>
+            ShrincsProofs.Rust.Copies.byteValues result.val = value
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+def ShrincsProofs.Rust.TweakableHashes.paddedTail :=
+  fun tail =>
+    tail ++ [OfNat.ofNat 128] ++ List.replicate (OfNat.ofNat 55 - tail.length) (OfNat.ofNat 0) ++
+      ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 8) (OfNat.ofNat 8 * (OfNat.ofNat 64 + tail.length))
+  bitcoin2050_shrincs.tweakable.chain_value: ShrincsProofs.Rust.Extracted.Crate
+theorem ShrincsProofs.Rust.TweakableHashes.new_spec :
+  ∀ (hashing : bitcoin2050_shrincs.engine.HashEngine) (pkSeed : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.tweakable.TweakableHash.new hashing pkSeed) fun hashes =>
+      ShrincsProofs.Rust.TweakableHashes.Seeded hashes (ShrincsProofs.Rust.Copies.byteValues pkSeed.val)
+  bitcoin2050_shrincs.engine.HashEngine: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.tweakable.TweakableHash: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.tweakable.TweakableHash.new: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.TweakableHashes.Seeded :=
+  fun hashes pkSeed =>
+    pkSeed.length = OfNat.ofNat 16 ∧
+      ShrincsProofs.Rust.Sha256.hashWordsOf hashes.seeded_state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash
+          (pkSeed ++ ShrincsProofs.Spec.zeros (OfNat.ofNat 48))
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+theorem ShrincsProofs.Rust.TweakableHashes.hash_blocks_spec :
+  ∀ (hashes : bitcoin2050_shrincs.tweakable.TweakableHash)
+    (blocks : Aeneas.Std.Slice (Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 64)#usize))
+    (outputs : Aeneas.Std.Slice (Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize)) (pkSeed : List ℕ),
+    ShrincsProofs.Rust.TweakableHashes.Seeded hashes pkSeed →
+      outputs.length = blocks.length →
+        Aeneas.Std.WP.spec (hashes.hash_blocks blocks outputs) fun result =>
+          ShrincsProofs.Rust.TweakableHashes.Seeded result.1 pkSeed ∧
+            result.2.length = blocks.length ∧
+              ∀ index < blocks.length,
+                Option.map ShrincsProofs.Rust.TweakableHashes.outputValues result.2.val[index]? =
+                  Option.map
+                    (fun block =>
+                      ShrincsProofs.Rust.TweakableHashes.blockHash pkSeed
+                        (ShrincsProofs.Rust.Copies.byteValues block.val))
+                    blocks.val[index]?
+  bitcoin2050_shrincs.tweakable.TweakableHash: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.TweakableHashes.Seeded :=
+  fun hashes pkSeed =>
+    pkSeed.length = OfNat.ofNat 16 ∧
+      ShrincsProofs.Rust.Sha256.hashWordsOf hashes.seeded_state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash
+          (pkSeed ++ ShrincsProofs.Spec.zeros (OfNat.ofNat 48))
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+  bitcoin2050_shrincs.tweakable.TweakableHash.hash_blocks: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.TweakableHashes.outputValues :=
+  fun output => ShrincsProofs.Rust.Copies.byteValues output.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+def ShrincsProofs.Rust.TweakableHashes.blockHash :=
+  fun pkSeed block =>
+    List.take (OfNat.ofNat 16)
+      (ShrincsProofs.Spec.Sha256.digestBytes
+        (ShrincsProofs.Spec.Sha256.compress
+          (ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash
+            (pkSeed ++ ShrincsProofs.Spec.zeros (OfNat.ofNat 48)))
+          (ShrincsProofs.Spec.Sha256.blockWords block)))
+theorem ShrincsProofs.Rust.TweakableHashes.node_hash_spec :
+  ∀ (hashes : bitcoin2050_shrincs.tweakable.TweakableHash) (tweak : bitcoin2050_shrincs.address.Address)
+    (left right : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize) (pkSeed : List ℕ),
+    ShrincsProofs.Rust.TweakableHashes.Seeded hashes pkSeed →
+      Aeneas.Std.WP.spec (hashes.node_hash tweak left right) fun result =>
+        ShrincsProofs.Rust.Copies.byteValues result.1.val =
+            ShrincsProofs.Spec.tweakableHash pkSeed (ShrincsProofs.Rust.Addresses.addressValues tweak)
+              (ShrincsProofs.Rust.Copies.byteValues left.val ++ ShrincsProofs.Rust.Copies.byteValues right.val) ∧
+          ShrincsProofs.Rust.TweakableHashes.Seeded result.2 pkSeed
+  bitcoin2050_shrincs.tweakable.TweakableHash: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.TweakableHashes.Seeded :=
+  fun hashes pkSeed =>
+    pkSeed.length = OfNat.ofNat 16 ∧
+      ShrincsProofs.Rust.Sha256.hashWordsOf hashes.seeded_state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash
+          (pkSeed ++ ShrincsProofs.Spec.zeros (OfNat.ofNat 48))
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+  bitcoin2050_shrincs.tweakable.TweakableHash.node_hash: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.tweakableHash: ShrincsProofs.Spec.Hashes
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+theorem ShrincsProofs.Rust.TweakableHashes.grind_hash_spec :
+  ∀ (hashes : bitcoin2050_shrincs.tweakable.TweakableHash) (tweak : bitcoin2050_shrincs.address.Address)
+    (digest : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 32)#usize) (counter : Aeneas.Std.U16) (pkSeed : List ℕ),
+    ShrincsProofs.Rust.TweakableHashes.Seeded hashes pkSeed →
+      Aeneas.Std.WP.spec (hashes.grind_hash tweak digest counter) fun result =>
+        ShrincsProofs.Rust.Copies.byteValues result.1.val =
+            ShrincsProofs.Spec.grindHash pkSeed (ShrincsProofs.Rust.Addresses.addressValues tweak)
+              (ShrincsProofs.Rust.Copies.byteValues digest.val) (Aeneas.Std.UScalar.val counter) ∧
+          ShrincsProofs.Rust.TweakableHashes.Seeded result.2 pkSeed
+  bitcoin2050_shrincs.tweakable.TweakableHash: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.TweakableHashes.Seeded :=
+  fun hashes pkSeed =>
+    pkSeed.length = OfNat.ofNat 16 ∧
+      ShrincsProofs.Rust.Sha256.hashWordsOf hashes.seeded_state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash
+          (pkSeed ++ ShrincsProofs.Spec.zeros (OfNat.ofNat 48))
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+  bitcoin2050_shrincs.tweakable.TweakableHash.grind_hash: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.grindHash: ShrincsProofs.Spec.Hashes
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+theorem ShrincsProofs.Rust.TweakableHashes.compress_values_spec :
+  ∀ (hashes : bitcoin2050_shrincs.tweakable.TweakableHash) (tweak : bitcoin2050_shrincs.address.Address)
+    (input : Aeneas.Std.Slice Aeneas.Std.U8) (pkSeed : List ℕ),
+    ShrincsProofs.Rust.TweakableHashes.Seeded hashes pkSeed →
+      OfNat.ofNat 86 + input.length < OfNat.ofNat 2 ^ OfNat.ofNat 61 →
+        Aeneas.Std.WP.spec (hashes.compress_values tweak input) fun result =>
+          ShrincsProofs.Rust.Copies.byteValues result.1.val =
+              ShrincsProofs.Spec.tweakableHash pkSeed (ShrincsProofs.Rust.Addresses.addressValues tweak)
+                (ShrincsProofs.Rust.Copies.byteValues input.val) ∧
+            ShrincsProofs.Rust.TweakableHashes.Seeded result.2 pkSeed
+  bitcoin2050_shrincs.tweakable.TweakableHash: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.TweakableHashes.Seeded :=
+  fun hashes pkSeed =>
+    pkSeed.length = OfNat.ofNat 16 ∧
+      ShrincsProofs.Rust.Sha256.hashWordsOf hashes.seeded_state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash
+          (pkSeed ++ ShrincsProofs.Spec.zeros (OfNat.ofNat 48))
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+  bitcoin2050_shrincs.tweakable.TweakableHash.compress_values: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.tweakableHash: ShrincsProofs.Spec.Hashes
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+theorem ShrincsProofs.Rust.HashValues.hash_value_at_spec :
+  ∀ (bytes : Aeneas.Std.Slice Aeneas.Std.U8) (firstByte : Aeneas.Std.Usize),
+    Aeneas.Std.UScalar.val firstByte + OfNat.ofNat 16 ≤ bytes.length →
+      Aeneas.Std.WP.spec (bitcoin2050_shrincs.hash_values.hash_value_at bytes firstByte) fun value =>
+        ShrincsProofs.Rust.Copies.byteValues value.val =
+          ShrincsProofs.Spec.slice (ShrincsProofs.Rust.Copies.byteValues bytes.val) (Aeneas.Std.UScalar.val firstByte)
+            (Aeneas.Std.UScalar.val firstByte + OfNat.ofNat 16)
+  bitcoin2050_shrincs.hash_values.hash_value_at: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.slice: ShrincsProofs.Spec.Hashes
+theorem ShrincsProofs.Rust.HashValues.hash_values_spec :
+  ∀ (COUNT : Aeneas.Std.Usize) (bytes : Aeneas.Std.Slice Aeneas.Std.U8),
+    OfNat.ofNat 16 * Aeneas.Std.UScalar.val COUNT ≤ bytes.length →
+      Aeneas.Std.WP.spec (bitcoin2050_shrincs.hash_values.hash_values COUNT bytes) fun values =>
+        ∀ index < Aeneas.Std.UScalar.val COUNT,
+          ShrincsProofs.Rust.Chains.valueOf values.to_slice index =
+            ShrincsProofs.Spec.slice (ShrincsProofs.Rust.Copies.byteValues bytes.val) (index * OfNat.ofNat 16)
+              ((index + OfNat.ofNat 1) * OfNat.ofNat 16)
+  bitcoin2050_shrincs.hash_values.hash_values: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Chains.valueOf :=
+  fun values chain => (List.map ShrincsProofs.Rust.TweakableHashes.outputValues values.val).getD chain []
+def ShrincsProofs.Rust.TweakableHashes.outputValues :=
+  fun output => ShrincsProofs.Rust.Copies.byteValues output.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.slice: ShrincsProofs.Spec.Hashes
+theorem ShrincsProofs.Rust.HashValues.joined_values_spec :
+  ∀ {COUNT : Aeneas.Std.Usize} (SIZE_BYTES : Aeneas.Std.Usize)
+    (values : Aeneas.Std.Array (Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize) COUNT),
+    Aeneas.Std.UScalar.val SIZE_BYTES = OfNat.ofNat 16 * Aeneas.Std.UScalar.val COUNT →
+      Aeneas.Std.WP.spec (bitcoin2050_shrincs.hash_values.joined_values SIZE_BYTES values) fun result =>
+        ShrincsProofs.Rust.Copies.byteValues result.val = ShrincsProofs.Rust.HashValues.joinedValues values.val
+  bitcoin2050_shrincs.hash_values.joined_values: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+def ShrincsProofs.Rust.HashValues.joinedValues :=
+  fun values => (List.map ShrincsProofs.Rust.TweakableHashes.outputValues values).flatten
+def ShrincsProofs.Rust.TweakableHashes.outputValues :=
+  fun output => ShrincsProofs.Rust.Copies.byteValues output.val
+theorem ShrincsProofs.Rust.MessageDigest.context_new_spec :
+  ∀ (bytes : Aeneas.Std.Slice Aeneas.Std.U8),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.message_digest.Context.new bytes) fun result =>
+      if bytes.length ≤ OfNat.ofNat 255 then
+        ∃ context,
+          result = some context ∧ context.bytes = bytes ∧ Aeneas.Std.UScalar.val context.length_byte = bytes.length
+      else result = none
+  bitcoin2050_shrincs.message_digest.Context: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.Context.new: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.Context.bytes: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.Context.length_byte: ShrincsProofs.Rust.Extracted.Crate
+theorem ShrincsProofs.Rust.MessageDigest.bound_new_spec :
+  ∀ (context : bitcoin2050_shrincs.message_digest.Context)
+    (boundRoot : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize) (message : Aeneas.Std.Slice Aeneas.Std.U8),
+    Aeneas.Std.UScalar.val context.length_byte = context.bytes.length →
+      Aeneas.Std.WP.spec (bitcoin2050_shrincs.message_digest.BoundMessage.new context boundRoot message) fun result =>
+        ShrincsProofs.Rust.MessageDigest.boundValues result =
+          ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 1) (OfNat.ofNat 0) ++
+                  ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 1) context.bytes.length ++
+                ShrincsProofs.Rust.Copies.byteValues context.bytes.val ++
+              ShrincsProofs.Rust.Copies.byteValues boundRoot.val ++
+            ShrincsProofs.Rust.Copies.byteValues message.val
+  bitcoin2050_shrincs.message_digest.Context: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.Context.length_byte: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.Context.bytes: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.BoundMessage: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.BoundMessage.new: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.MessageDigest.boundValues :=
+  fun bound =>
+    ShrincsProofs.Rust.Copies.byteValues bound.header.val ++ ShrincsProofs.Rust.Copies.byteValues bound.context.val ++
+        ShrincsProofs.Rust.Copies.byteValues bound.bound_root.val ++
+      ShrincsProofs.Rust.Copies.byteValues bound.message.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.Sha256.bigEndian: ShrincsProofs.Spec.Sha256
+theorem ShrincsProofs.Rust.MessageDigest.encode_leaf_position_spec :
+  ∀ (height : Aeneas.Std.U8) (index : Aeneas.Std.U32),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.message_digest.encode_leaf_position height index) fun position =>
+      ShrincsProofs.Rust.Copies.byteValues position.val =
+        ShrincsProofs.Rust.MessageDigest.leafPosition (Aeneas.Std.UScalar.val height) (Aeneas.Std.UScalar.val index)
+  bitcoin2050_shrincs.message_digest.encode_leaf_position: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+def ShrincsProofs.Rust.MessageDigest.leafPosition :=
+  fun height index =>
+    ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 1) height ++
+      ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 8) index
+theorem ShrincsProofs.Rust.MessageDigest.stateful_message_digest_spec :
+  ∀ (hashing : bitcoin2050_shrincs.engine.HashEngine) (key : bitcoin2050_shrincs.message_digest.DigestKey)
+    (position : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 9)#usize)
+    (message : bitcoin2050_shrincs.message_digest.BoundMessage) (height index : ℕ),
+    ShrincsProofs.Rust.Copies.byteValues position.val = ShrincsProofs.Rust.MessageDigest.leafPosition height index →
+      OfNat.ofNat 57 + (ShrincsProofs.Rust.MessageDigest.boundValues message).length < OfNat.ofNat 2 ^ OfNat.ofNat 61 →
+        Aeneas.Std.WP.spec (bitcoin2050_shrincs.message_digest.stateful_message_digest hashing key position message)
+          fun result =>
+          ShrincsProofs.Rust.Copies.byteValues result.1.val =
+            ShrincsProofs.Spec.statefulMessageDigest (ShrincsProofs.Rust.Copies.byteValues key.randomizer.val)
+              (ShrincsProofs.Rust.Copies.byteValues key.public_seed.val)
+              (ShrincsProofs.Rust.Copies.byteValues key.root.val) height index
+              (ShrincsProofs.Rust.MessageDigest.boundValues message)
+  bitcoin2050_shrincs.engine.HashEngine: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.DigestKey: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.BoundMessage: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+def ShrincsProofs.Rust.MessageDigest.leafPosition :=
+  fun height index =>
+    ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 1) height ++
+      ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 8) index
+def ShrincsProofs.Rust.MessageDigest.boundValues :=
+  fun bound =>
+    ShrincsProofs.Rust.Copies.byteValues bound.header.val ++ ShrincsProofs.Rust.Copies.byteValues bound.context.val ++
+        ShrincsProofs.Rust.Copies.byteValues bound.bound_root.val ++
+      ShrincsProofs.Rust.Copies.byteValues bound.message.val
+  bitcoin2050_shrincs.message_digest.stateful_message_digest: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.DigestKey.randomizer: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.DigestKey.public_seed: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.DigestKey.root: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.statefulMessageDigest: ShrincsProofs.Spec.Hashes
+theorem ShrincsProofs.Rust.Chains.walk_public_chains_spec :
+  ∀ {CAPACITY : Aeneas.Std.Usize} (walk : bitcoin2050_shrincs.chains.ChainWalk)
+    (key : bitcoin2050_shrincs.address.Address) (chainCount : ℕ),
+    ShrincsProofs.Rust.Chains.OneKey walk key chainCount →
+      ∀ (pkSeed : List ℕ) (values : Aeneas.Std.Slice (Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize)),
+        values.length = chainCount →
+          chainCount ≤ Aeneas.Std.UScalar.val CAPACITY →
+            ∀ (hashes : bitcoin2050_shrincs.tweakable.TweakableHash),
+              ShrincsProofs.Rust.TweakableHashes.Seeded hashes pkSeed →
+                Aeneas.Std.WP.spec (bitcoin2050_shrincs.chains.walk_public_chains CAPACITY hashes walk values)
+                  fun result =>
+                  ShrincsProofs.Rust.TweakableHashes.Seeded result.1 pkSeed ∧
+                    result.2.length = chainCount ∧
+                      ∀ chain < chainCount,
+                        ShrincsProofs.Rust.Chains.valueOf result.2 chain =
+                          ShrincsProofs.Rust.ChainOrder.walked pkSeed (ShrincsProofs.Rust.Addresses.addressValues key)
+                            chain (ShrincsProofs.Rust.Chains.startOf walk chain)
+                            (ShrincsProofs.Rust.Chains.valueOf values chain)
+                            (ShrincsProofs.Rust.Chains.stepsOf walk.step_counts chain)
+  bitcoin2050_shrincs.chains.ChainWalk: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Chains.OneKey :=
+  fun walk key chainCount =>
+    walk.key_addresses.val = [key] ∧
+      chainCount ≤ Aeneas.Std.UScalar.val walk.chains_per_key ∧
+        walk.start_indexes.length = chainCount ∧
+          walk.step_counts.length = chainCount ∧
+            chainCount ≤ OfNat.ofNat 256 ∧
+              ∀ chain < chainCount,
+                ShrincsProofs.Rust.Chains.startOf walk chain +
+                    ShrincsProofs.Rust.Chains.stepsOf walk.step_counts chain ≤
+                  OfNat.ofNat 15
+  bitcoin2050_shrincs.chains.ChainWalk.step_counts: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Chains.startOf :=
+  fun walk chain => (ShrincsProofs.Rust.Copies.byteValues walk.start_indexes.val).getD chain (OfNat.ofNat 0)
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+def ShrincsProofs.Rust.Chains.stepsOf :=
+  fun stepCounts chain => (ShrincsProofs.Rust.Copies.byteValues stepCounts.val).getD chain (OfNat.ofNat 0)
+  bitcoin2050_shrincs.tweakable.TweakableHash: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.TweakableHashes.Seeded :=
+  fun hashes pkSeed =>
+    pkSeed.length = OfNat.ofNat 16 ∧
+      ShrincsProofs.Rust.Sha256.hashWordsOf hashes.seeded_state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash
+          (pkSeed ++ ShrincsProofs.Spec.zeros (OfNat.ofNat 48))
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+  bitcoin2050_shrincs.chains.walk_public_chains: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Chains.valueOf :=
+  fun values chain => (List.map ShrincsProofs.Rust.TweakableHashes.outputValues values.val).getD chain []
+def ShrincsProofs.Rust.TweakableHashes.outputValues :=
+  fun output => ShrincsProofs.Rust.Copies.byteValues output.val
+def ShrincsProofs.Rust.ChainOrder.walked :=
+  fun pkSeed keyAddress chain start value count =>
+    List.foldl
+      (fun value step =>
+        ShrincsProofs.Spec.tweakableHash pkSeed (ShrincsProofs.Rust.ChainOrder.stepAddress keyAddress chain step) value)
+      value (List.range' start count)
+def ShrincsProofs.Rust.ChainOrder.stepAddress :=
+  fun keyAddress chain step =>
+    List.take (OfNat.ofNat 14) keyAddress ++ ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 4) chain ++
+      ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 4) step
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+theorem ShrincsProofs.Rust.WotsC.wots_c_public_key_from_signature_spec :
+  ∀ (hashes : bitcoin2050_shrincs.tweakable.TweakableHash) (signature : bitcoin2050_shrincs.wots.WotsCSignature)
+    (messageDigest : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 32)#usize)
+    (leaf : bitcoin2050_shrincs.address.AddressPrefix) (pkSeed : List ℕ),
+    ShrincsProofs.Rust.TweakableHashes.Seeded hashes pkSeed →
+      Aeneas.Std.WP.spec (bitcoin2050_shrincs.wots.wots_c_public_key_from_signature hashes signature messageDigest leaf)
+        fun result =>
+        ShrincsProofs.Rust.TweakableHashes.Seeded result.2 pkSeed ∧
+          (match result.1 with
+            | Aeneas.Std.core.result.Result.Ok publicKey => some (ShrincsProofs.Rust.Copies.byteValues publicKey.val)
+            | Aeneas.Std.core.result.Result.Err a => none) =
+            ShrincsProofs.Spec.wotsCPublicKeyFromSignature (ShrincsProofs.Rust.WotsC.wotsCSignatureBytes signature)
+              (ShrincsProofs.Rust.Copies.byteValues messageDigest.val) pkSeed (Aeneas.Std.UScalar.val leaf.height)
+              (Aeneas.Std.UScalar.val leaf.index)
+  bitcoin2050_shrincs.tweakable.TweakableHash: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.wots.WotsCSignature: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.TweakableHashes.Seeded :=
+  fun hashes pkSeed =>
+    pkSeed.length = OfNat.ofNat 16 ∧
+      ShrincsProofs.Rust.Sha256.hashWordsOf hashes.seeded_state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash
+          (pkSeed ++ ShrincsProofs.Spec.zeros (OfNat.ofNat 48))
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+  bitcoin2050_shrincs.wots.CounterRejected: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.wots.wots_c_public_key_from_signature: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.WotsC.wots_c_public_key_from_signature_spec.match_1 :=
+  fun motive x h_1 h_2 => Aeneas.Std.core.result.Result.casesOn x (fun a => h_1 a) fun a => h_2 a
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.wotsCPublicKeyFromSignature: ShrincsProofs.Spec.Stateful
+def ShrincsProofs.Rust.WotsC.wotsCSignatureBytes :=
+  fun signature =>
+    ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 2) (Aeneas.Std.UScalar.val signature.counter) ++
+      ShrincsProofs.Rust.Copies.byteValues signature.chain_values.val
+theorem ShrincsProofs.Rust.Fxmss.fxmss_root_from_leaf_spec :
+  ∀ (hashes : bitcoin2050_shrincs.tweakable.TweakableHash)
+    (leafPublicKey : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize) (leaf : bitcoin2050_shrincs.trees.FxmssLeaf)
+    (path : Aeneas.Std.Slice Aeneas.Std.U8) (pkSeed : List ℕ),
+    ShrincsProofs.Rust.TweakableHashes.Seeded hashes pkSeed →
+      ∀ (levels : ℕ),
+        path.length = OfNat.ofNat 16 * levels →
+          Aeneas.Std.UScalar.val leaf.height + levels ≤ OfNat.ofNat 255 →
+            Aeneas.Std.WP.spec (bitcoin2050_shrincs.trees.fxmss_root_from_leaf hashes leafPublicKey leaf path)
+              fun result =>
+              ShrincsProofs.Rust.Copies.byteValues result.1.val =
+                  ShrincsProofs.Spec.fxmssClimb pkSeed (Aeneas.Std.UScalar.val leaf.height)
+                    (Aeneas.Std.UScalar.val leaf.index) (ShrincsProofs.Rust.Copies.byteValues path.val)
+                    (ShrincsProofs.Rust.Copies.byteValues leafPublicKey.val) levels ∧
+                ShrincsProofs.Rust.TweakableHashes.Seeded result.2 pkSeed
+  bitcoin2050_shrincs.tweakable.TweakableHash: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.trees.FxmssLeaf: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.TweakableHashes.Seeded :=
+  fun hashes pkSeed =>
+    pkSeed.length = OfNat.ofNat 16 ∧
+      ShrincsProofs.Rust.Sha256.hashWordsOf hashes.seeded_state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash
+          (pkSeed ++ ShrincsProofs.Spec.zeros (OfNat.ofNat 48))
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+  bitcoin2050_shrincs.trees.FxmssLeaf.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.trees.fxmss_root_from_leaf: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.trees.FxmssLeaf.index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.fxmssClimb: ShrincsProofs.Spec.Stateful
+theorem ShrincsProofs.Rust.Verify.decode_signature_spec :
+  ∀ (signatureBytes : Aeneas.Std.Slice Aeneas.Std.U8),
+    (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)[OfNat.ofNat 0]? ≠ some (OfNat.ofNat 255) →
+      Aeneas.Std.WP.spec (bitcoin2050_shrincs.signature.decode_signature signatureBytes) fun result =>
+        match result with
+        | Aeneas.Std.core.result.Result.Ok (bitcoin2050_shrincs.signature.SignatureView.Stateful view) =>
+          ∃ indicator,
+            (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)[OfNat.ofNat 0]? = some indicator ∧
+              ShrincsProofs.Rust.Signature.WellFormed (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
+                  indicator ∧
+                ShrincsProofs.Rust.Signature.CutAsTheBip (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
+                  indicator view
+        | Aeneas.Std.core.result.Result.Ok (bitcoin2050_shrincs.signature.SignatureView.Stateless a) => False
+        | Aeneas.Std.core.result.Result.Err a =>
+          ∀ (indicator : ℕ),
+            (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)[OfNat.ofNat 0]? = some indicator →
+              ¬ShrincsProofs.Rust.Signature.WellFormed (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
+                  indicator
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  bitcoin2050_shrincs.signature.SignatureView: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.signature.SignatureDecodeError: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.signature.decode_signature: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.signature.StatelessSignature: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.signature.StatefulSignature: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Verify.decode_signature_spec.match_1 :=
+  fun motive result h_1 h_2 h_3 =>
+    Aeneas.Std.core.result.Result.casesOn result
+      (fun a => bitcoin2050_shrincs.signature.SignatureView.casesOn a (fun a => h_2 a) fun a => h_1 a) fun a => h_3 a
+def ShrincsProofs.Rust.Signature.WellFormed :=
+  fun bytes leafHeight =>
+    have leafDepth := OfNat.ofNat 255 - leafHeight;
+    have indexSize := ShrincsProofs.Spec.leafIndexSize leafDepth;
+    OfNat.ofNat 548 ≤ bytes.length ∧
+      bytes.length ≤ OfNat.ofNat 4615 ∧
+        ¬(leafDepth < OfNat.ofNat 32 ∧
+              OfNat.ofNat 2 ^ leafDepth ≤
+                ShrincsProofs.Spec.fromBytes
+                  (ShrincsProofs.Spec.slice bytes (OfNat.ofNat 17) (OfNat.ofNat 17 + indexSize))) ∧
+          bytes.length = OfNat.ofNat 17 + indexSize + OfNat.ofNat 514 + leafDepth * OfNat.ofNat 16
+def ShrincsProofs.Rust.Signature.CutAsTheBip :=
+  fun bytes leafHeight view =>
+    Aeneas.Std.UScalar.val view.leaf.height = leafHeight ∧
+      Aeneas.Std.UScalar.val view.leaf.index =
+          ShrincsProofs.Spec.fromBytes
+            (ShrincsProofs.Spec.slice bytes (OfNat.ofNat 17)
+              (OfNat.ofNat 17 + ShrincsProofs.Spec.leafIndexSize (OfNat.ofNat 255 - leafHeight))) ∧
+        ShrincsProofs.Rust.Copies.byteValues view.randomizer.val =
+            ShrincsProofs.Spec.slice bytes (OfNat.ofNat 1) (OfNat.ofNat 17) ∧
+          ShrincsProofs.Rust.WotsC.wotsCSignatureBytes view.wots =
+              ShrincsProofs.Spec.slice
+                (List.drop (OfNat.ofNat 17 + ShrincsProofs.Spec.leafIndexSize (OfNat.ofNat 255 - leafHeight)) bytes)
+                (OfNat.ofNat 0) (OfNat.ofNat 514) ∧
+            ShrincsProofs.Rust.Copies.byteValues view.authentication_path.val =
+                List.drop (OfNat.ofNat 514)
+                  (List.drop (OfNat.ofNat 17 + ShrincsProofs.Spec.leafIndexSize (OfNat.ofNat 255 - leafHeight)) bytes) ∧
+              view.authentication_path.length = OfNat.ofNat 16 * (OfNat.ofNat 255 - leafHeight)
+def ShrincsProofs.Rust.WotsC.wotsCSignatureBytes :=
+  fun signature =>
+    ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 2) (Aeneas.Std.UScalar.val signature.counter) ++
+      ShrincsProofs.Rust.Copies.byteValues signature.chain_values.val
+theorem ShrincsProofs.Rust.Verify.from_bytes_spec :
+  ∀ (bytes : Aeneas.Std.Slice Aeneas.Std.U8),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.verify.PublicKey.from_bytes bytes) fun result =>
+      match result with
+      | Aeneas.Std.core.result.Result.Ok key =>
+        bytes.length = OfNat.ofNat 48 ∧
+          ShrincsProofs.Rust.Copies.byteValues key.public_seed.val =
+              ShrincsProofs.Spec.slice (ShrincsProofs.Rust.Copies.byteValues bytes.val) (OfNat.ofNat 0)
+                (OfNat.ofNat 16) ∧
+            ShrincsProofs.Rust.Copies.byteValues key.stateless_root.val =
+                ShrincsProofs.Spec.slice (ShrincsProofs.Rust.Copies.byteValues bytes.val) (OfNat.ofNat 16)
+                  (OfNat.ofNat 32) ∧
+              ShrincsProofs.Rust.Copies.byteValues key.stateful_root.val =
+                ShrincsProofs.Spec.slice (ShrincsProofs.Rust.Copies.byteValues bytes.val) (OfNat.ofNat 32)
+                  (OfNat.ofNat 48)
+      | Aeneas.Std.core.result.Result.Err a => bytes.length ≠ OfNat.ofNat 48
+  bitcoin2050_shrincs.verify.PublicKey: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.VerifyError: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.PublicKey.from_bytes: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Verify.from_bytes_spec.match_1 :=
+  fun motive result h_1 h_2 => Aeneas.Std.core.result.Result.casesOn result (fun a => h_1 a) fun a => h_2 a
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  bitcoin2050_shrincs.verify.PublicKey.public_seed: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.slice: ShrincsProofs.Spec.Hashes
+  bitcoin2050_shrincs.verify.PublicKey.stateless_root: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.PublicKey.stateful_root: ShrincsProofs.Rust.Extracted.Crate
+theorem ShrincsProofs.Rust.Verify.stateful_root_spec :
+  ∀ (hashes : bitcoin2050_shrincs.tweakable.TweakableHash) (view : bitcoin2050_shrincs.signature.StatefulSignature)
+    (messageDigest : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 32)#usize) (pkSeed treePart : List ℕ),
+    ShrincsProofs.Rust.TweakableHashes.Seeded hashes pkSeed →
+      ShrincsProofs.Rust.WotsC.wotsCSignatureBytes view.wots =
+          ShrincsProofs.Spec.slice treePart (OfNat.ofNat 0) (OfNat.ofNat 514) →
+        ShrincsProofs.Rust.Copies.byteValues view.authentication_path.val = List.drop (OfNat.ofNat 514) treePart →
+          view.authentication_path.length =
+              OfNat.ofNat 16 * (OfNat.ofNat 255 - Aeneas.Std.UScalar.val view.leaf.height) →
+            Aeneas.Std.WP.spec (bitcoin2050_shrincs.verify.stateful_root_from_signature hashes view messageDigest)
+              fun result =>
+              ShrincsProofs.Rust.TweakableHashes.Seeded result.2 pkSeed ∧
+                (match result.1 with
+                  | Aeneas.Std.core.result.Result.Ok root => some (ShrincsProofs.Rust.Copies.byteValues root.val)
+                  | Aeneas.Std.core.result.Result.Err a => none) =
+                  ShrincsProofs.Spec.fxmssPublicKeyFromSignature (Aeneas.Std.UScalar.val view.leaf.index)
+                    (Aeneas.Std.UScalar.val view.leaf.height) treePart
+                    (ShrincsProofs.Rust.Copies.byteValues messageDigest.val) pkSeed
+  bitcoin2050_shrincs.tweakable.TweakableHash: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.signature.StatefulSignature: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.TweakableHashes.Seeded :=
+  fun hashes pkSeed =>
+    pkSeed.length = OfNat.ofNat 16 ∧
+      ShrincsProofs.Rust.Sha256.hashWordsOf hashes.seeded_state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash
+          (pkSeed ++ ShrincsProofs.Spec.zeros (OfNat.ofNat 48))
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+def ShrincsProofs.Rust.WotsC.wotsCSignatureBytes :=
+  fun signature =>
+    ShrincsProofs.Spec.Sha256.bigEndian (OfNat.ofNat 2) (Aeneas.Std.UScalar.val signature.counter) ++
+      ShrincsProofs.Rust.Copies.byteValues signature.chain_values.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  bitcoin2050_shrincs.signature.StatefulSignature.wots: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.slice: ShrincsProofs.Spec.Hashes
+  bitcoin2050_shrincs.signature.StatefulSignature.authentication_path: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.trees.FxmssLeaf.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.signature.StatefulSignature.leaf: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.wots.CounterRejected: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.stateful_root_from_signature: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.trees.FxmssLeaf.index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Verify.stateful_root_spec.match_1 :=
+  fun motive x h_1 h_2 => Aeneas.Std.core.result.Result.casesOn x (fun a => h_1 a) fun a => h_2 a
+  ShrincsProofs.Spec.fxmssPublicKeyFromSignature: ShrincsProofs.Spec.Stateful
+theorem ShrincsProofs.Rust.StatelessAddresses.wots_tw_hash_spec :
+  ∀ (tree : bitcoin2050_shrincs.address.AddressPrefix) (keypairIndex chainIndex : Aeneas.Std.U32),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.address.Address.wots_tw_hash tree keypairIndex chainIndex) fun result =>
+      ShrincsProofs.Rust.Addresses.addressValues result =
+        ShrincsProofs.Spec.wotsTwHashAddress (Aeneas.Std.UScalar.val tree.height) (Aeneas.Std.UScalar.val tree.index)
+          (Aeneas.Std.UScalar.val keypairIndex) (Aeneas.Std.UScalar.val chainIndex) (OfNat.ofNat 0)
+  bitcoin2050_shrincs.address.AddressPrefix: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address.wots_tw_hash: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.wotsTwHashAddress: ShrincsProofs.Spec.Addresses
+theorem ShrincsProofs.Rust.StatelessAddresses.wots_tw_public_key_spec :
+  ∀ (tree : bitcoin2050_shrincs.address.AddressPrefix) (keypairIndex : Aeneas.Std.U32),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.address.Address.wots_tw_public_key tree keypairIndex) fun result =>
+      ShrincsProofs.Rust.Addresses.addressValues result =
+        ShrincsProofs.Spec.wotsTwPublicKeyAddress (Aeneas.Std.UScalar.val tree.height)
+          (Aeneas.Std.UScalar.val tree.index) (Aeneas.Std.UScalar.val keypairIndex)
+  bitcoin2050_shrincs.address.AddressPrefix: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address.wots_tw_public_key: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.wotsTwPublicKeyAddress: ShrincsProofs.Spec.Addresses
+theorem ShrincsProofs.Rust.StatelessAddresses.xmss_tree_spec :
+  ∀ (tree : bitcoin2050_shrincs.address.AddressPrefix) (treeHeight treeIndex : Aeneas.Std.U32),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.address.Address.xmss_tree tree treeHeight treeIndex) fun result =>
+      ShrincsProofs.Rust.Addresses.addressValues result =
+        ShrincsProofs.Spec.xmssTreeAddress (Aeneas.Std.UScalar.val tree.height) (Aeneas.Std.UScalar.val tree.index)
+          (Aeneas.Std.UScalar.val treeHeight) (Aeneas.Std.UScalar.val treeIndex)
+  bitcoin2050_shrincs.address.AddressPrefix: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address.xmss_tree: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.xmssTreeAddress: ShrincsProofs.Spec.Addresses
+theorem ShrincsProofs.Rust.StatelessAddresses.fors_tree_spec :
+  ∀ (tree : bitcoin2050_shrincs.address.AddressPrefix) (keypairIndex : Aeneas.Std.U32)
+    (node : bitcoin2050_shrincs.address.ForsNode),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.address.Address.fors_tree tree keypairIndex node) fun result =>
+      ShrincsProofs.Rust.Addresses.addressValues result =
+        ShrincsProofs.Spec.forsTreeAddress (Aeneas.Std.UScalar.val tree.height) (Aeneas.Std.UScalar.val tree.index)
+          (Aeneas.Std.UScalar.val keypairIndex) (Aeneas.Std.UScalar.val node.height) (Aeneas.Std.UScalar.val node.index)
+  bitcoin2050_shrincs.address.AddressPrefix: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.ForsNode: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address.fors_tree: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.index: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.ForsNode.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.ForsNode.index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.forsTreeAddress: ShrincsProofs.Spec.Addresses
+theorem ShrincsProofs.Rust.StatelessAddresses.fors_roots_spec :
+  ∀ (tree : bitcoin2050_shrincs.address.AddressPrefix) (keypairIndex : Aeneas.Std.U32),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.address.Address.fors_roots tree keypairIndex) fun result =>
+      ShrincsProofs.Rust.Addresses.addressValues result =
+        ShrincsProofs.Spec.forsRootsAddress (Aeneas.Std.UScalar.val tree.height) (Aeneas.Std.UScalar.val tree.index)
+          (Aeneas.Std.UScalar.val keypairIndex)
+  bitcoin2050_shrincs.address.AddressPrefix: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.Address.fors_roots: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Addresses.addressValues :=
+  fun address => ShrincsProofs.Rust.Copies.byteValues address.bytes.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.forsRootsAddress: ShrincsProofs.Spec.Addresses
+theorem ShrincsProofs.Rust.StatelessDigest.stateless_message_digest_spec :
+  ∀ (hashing : bitcoin2050_shrincs.engine.HashEngine) (key : bitcoin2050_shrincs.message_digest.DigestKey)
+    (message : bitcoin2050_shrincs.message_digest.BoundMessage),
+    OfNat.ofNat 48 + (ShrincsProofs.Rust.MessageDigest.boundValues message).length < OfNat.ofNat 2 ^ OfNat.ofNat 61 →
+      Aeneas.Std.WP.spec (bitcoin2050_shrincs.message_digest.stateless_message_digest hashing key message) fun result =>
+        ShrincsProofs.Rust.Copies.byteValues result.1.val =
+          ShrincsProofs.Spec.statelessMessageDigest (ShrincsProofs.Rust.Copies.byteValues key.randomizer.val)
+            (ShrincsProofs.Rust.Copies.byteValues key.public_seed.val)
+            (ShrincsProofs.Rust.Copies.byteValues key.root.val) (ShrincsProofs.Rust.MessageDigest.boundValues message)
+  bitcoin2050_shrincs.engine.HashEngine: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.DigestKey: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.BoundMessage: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.MessageDigest.boundValues :=
+  fun bound =>
+    ShrincsProofs.Rust.Copies.byteValues bound.header.val ++ ShrincsProofs.Rust.Copies.byteValues bound.context.val ++
+        ShrincsProofs.Rust.Copies.byteValues bound.bound_root.val ++
+      ShrincsProofs.Rust.Copies.byteValues bound.message.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  bitcoin2050_shrincs.message_digest.stateless_message_digest: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.DigestKey.randomizer: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.DigestKey.public_seed: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.DigestKey.root: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.statelessMessageDigest: ShrincsProofs.Spec.Hashes
+theorem ShrincsProofs.Rust.StatelessDigest.split_stateless_digest_spec :
+  ∀ (digest : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 32)#usize),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.message_digest.split_stateless_digest digest) fun fields =>
+      ShrincsProofs.Rust.Copies.byteValues fields.fors_digest.val =
+          ShrincsProofs.Spec.slice (ShrincsProofs.Rust.Copies.byteValues digest.val) (OfNat.ofNat 0) (OfNat.ofNat 17) ∧
+        Aeneas.Std.UScalar.val fields.tree_index =
+            ShrincsProofs.Spec.fromBytes
+                (ShrincsProofs.Spec.slice (ShrincsProofs.Rust.Copies.byteValues digest.val) (OfNat.ofNat 17)
+                  (OfNat.ofNat 22)) %
+              OfNat.ofNat 2 ^ OfNat.ofNat 36 ∧
+          Aeneas.Std.UScalar.val fields.leaf_index =
+            ShrincsProofs.Spec.fromBytes
+                (ShrincsProofs.Spec.slice (ShrincsProofs.Rust.Copies.byteValues digest.val) (OfNat.ofNat 22)
+                  (OfNat.ofNat 24)) %
+              OfNat.ofNat 2 ^ OfNat.ofNat 9
+  bitcoin2050_shrincs.message_digest.StatelessDigestFields: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.message_digest.split_stateless_digest: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  bitcoin2050_shrincs.message_digest.StatelessDigestFields.fors_digest: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.slice: ShrincsProofs.Spec.Hashes
+  bitcoin2050_shrincs.message_digest.StatelessDigestFields.tree_index: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.fromBytes: ShrincsProofs.Spec.Hashes
+  bitcoin2050_shrincs.message_digest.StatelessDigestFields.leaf_index: ShrincsProofs.Rust.Extracted.Crate
+theorem ShrincsProofs.Rust.WotsTw.wots_tw_public_key_from_signature_spec :
+  ∀ (hashes : bitcoin2050_shrincs.tweakable.TweakableHash)
+    (chainValues : Aeneas.Std.Array (Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize) (OfNat.ofNat 35)#usize)
+    (message : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize) (keyPair : bitcoin2050_shrincs.wots.WotsTwKeyPair)
+    (signature pkSeed : List ℕ),
+    ShrincsProofs.Rust.TweakableHashes.Seeded hashes pkSeed →
+      (∀ chain < OfNat.ofNat 35,
+          ShrincsProofs.Rust.Chains.valueOf chainValues.to_slice chain =
+            ShrincsProofs.Spec.slice signature (chain * OfNat.ofNat 16) ((chain + OfNat.ofNat 1) * OfNat.ofNat 16)) →
+        Aeneas.Std.WP.spec
+          (bitcoin2050_shrincs.wots.wots_tw_public_key_from_signature hashes chainValues message keyPair) fun result =>
+          ShrincsProofs.Rust.Copies.byteValues result.1.val =
+              ShrincsProofs.Spec.wotsTwPublicKeyFromSignature signature
+                (ShrincsProofs.Rust.Copies.byteValues message.val) pkSeed (Aeneas.Std.UScalar.val keyPair.tree.height)
+                (Aeneas.Std.UScalar.val keyPair.tree.index) (Aeneas.Std.UScalar.val keyPair.keypair_index) ∧
+            ShrincsProofs.Rust.TweakableHashes.Seeded result.2 pkSeed
+  bitcoin2050_shrincs.tweakable.TweakableHash: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.wots.WotsTwKeyPair: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.TweakableHashes.Seeded :=
+  fun hashes pkSeed =>
+    pkSeed.length = OfNat.ofNat 16 ∧
+      ShrincsProofs.Rust.Sha256.hashWordsOf hashes.seeded_state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash
+          (pkSeed ++ ShrincsProofs.Spec.zeros (OfNat.ofNat 48))
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+def ShrincsProofs.Rust.Chains.valueOf :=
+  fun values chain => (List.map ShrincsProofs.Rust.TweakableHashes.outputValues values.val).getD chain []
+def ShrincsProofs.Rust.TweakableHashes.outputValues :=
+  fun output => ShrincsProofs.Rust.Copies.byteValues output.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.slice: ShrincsProofs.Spec.Hashes
+  bitcoin2050_shrincs.wots.wots_tw_public_key_from_signature: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.index: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.wots.WotsTwKeyPair.tree: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.wots.WotsTwKeyPair.keypair_index: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.wotsTwPublicKeyFromSignature: ShrincsProofs.Spec.Stateless
+theorem ShrincsProofs.Rust.Xmss.xmss_root_from_leaf_spec :
+  ∀ (hashes : bitcoin2050_shrincs.tweakable.TweakableHash)
+    (leaf : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize) (keypairIndex : Aeneas.Std.U32)
+    (tree : bitcoin2050_shrincs.address.AddressPrefix)
+    (authenticationPath :
+      Aeneas.Std.Array (Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize) (OfNat.ofNat 9)#usize)
+    (path pkSeed : List ℕ),
+    ShrincsProofs.Rust.TweakableHashes.Seeded hashes pkSeed →
+      (∀ level < OfNat.ofNat 9,
+          ShrincsProofs.Rust.Chains.valueOf authenticationPath.to_slice level =
+            ShrincsProofs.Spec.slice path (level * OfNat.ofNat 16) ((level + OfNat.ofNat 1) * OfNat.ofNat 16)) →
+        Aeneas.Std.WP.spec
+          (bitcoin2050_shrincs.trees.xmss_root_from_leaf hashes leaf keypairIndex tree authenticationPath) fun result =>
+          ShrincsProofs.Rust.Copies.byteValues result.1.val =
+              ShrincsProofs.Rust.Xmss.xmssClimb pkSeed (Aeneas.Std.UScalar.val tree.height)
+                (Aeneas.Std.UScalar.val tree.index) (Aeneas.Std.UScalar.val keypairIndex) path
+                (ShrincsProofs.Rust.Copies.byteValues leaf.val) (OfNat.ofNat 9) ∧
+            ShrincsProofs.Rust.TweakableHashes.Seeded result.2 pkSeed
+  bitcoin2050_shrincs.tweakable.TweakableHash: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.TweakableHashes.Seeded :=
+  fun hashes pkSeed =>
+    pkSeed.length = OfNat.ofNat 16 ∧
+      ShrincsProofs.Rust.Sha256.hashWordsOf hashes.seeded_state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash
+          (pkSeed ++ ShrincsProofs.Spec.zeros (OfNat.ofNat 48))
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+def ShrincsProofs.Rust.Chains.valueOf :=
+  fun values chain => (List.map ShrincsProofs.Rust.TweakableHashes.outputValues values.val).getD chain []
+def ShrincsProofs.Rust.TweakableHashes.outputValues :=
+  fun output => ShrincsProofs.Rust.Copies.byteValues output.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.slice: ShrincsProofs.Spec.Hashes
+  bitcoin2050_shrincs.trees.xmss_root_from_leaf: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Xmss.xmssClimb :=
+  fun pkSeed layer treeAddress keypairIndex path leaf levels =>
+    List.foldl
+      (fun node level =>
+        ShrincsProofs.Spec.tweakableHash pkSeed
+          (ShrincsProofs.Spec.xmssTreeAddress layer treeAddress (level + OfNat.ofNat 1)
+            (keypairIndex / OfNat.ofNat 2 ^ (level + OfNat.ofNat 1)))
+          (ShrincsProofs.Spec.orderedChildren (keypairIndex / OfNat.ofNat 2 ^ level) node
+            (ShrincsProofs.Spec.slice path (level * OfNat.ofNat 16) ((level + OfNat.ofNat 1) * OfNat.ofNat 16))))
+      leaf (List.range levels)
+theorem ShrincsProofs.Rust.Fors.fors_public_key_from_signature_spec :
+  ∀ (hashes : bitcoin2050_shrincs.tweakable.TweakableHash) (signature : bitcoin2050_shrincs.trees.ForsSignature)
+    (messageDigest : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 17)#usize)
+    (tree : bitcoin2050_shrincs.address.AddressPrefix) (keypairIndex : Aeneas.Std.U32) (pkSeed : List ℕ),
+    ShrincsProofs.Rust.TweakableHashes.Seeded hashes pkSeed →
+      signature.bytes.length = OfNat.ofNat 2240 →
+        Aeneas.Std.WP.spec
+          (bitcoin2050_shrincs.trees.fors_public_key_from_signature hashes signature messageDigest tree keypairIndex)
+          fun result =>
+          ShrincsProofs.Rust.Copies.byteValues result.1.val =
+              ShrincsProofs.Spec.forsPublicKeyFromSignature (ShrincsProofs.Rust.Copies.byteValues signature.bytes.val)
+                (ShrincsProofs.Rust.Copies.byteValues messageDigest.val) pkSeed (Aeneas.Std.UScalar.val tree.height)
+                (Aeneas.Std.UScalar.val tree.index) (Aeneas.Std.UScalar.val keypairIndex) ∧
+            ShrincsProofs.Rust.TweakableHashes.Seeded result.2 pkSeed
+  bitcoin2050_shrincs.tweakable.TweakableHash: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.trees.ForsSignature: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.TweakableHashes.Seeded :=
+  fun hashes pkSeed =>
+    pkSeed.length = OfNat.ofNat 16 ∧
+      ShrincsProofs.Rust.Sha256.hashWordsOf hashes.seeded_state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash
+          (pkSeed ++ ShrincsProofs.Spec.zeros (OfNat.ofNat 48))
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+  bitcoin2050_shrincs.trees.ForsSignature.bytes: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.trees.fors_public_key_from_signature: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.height: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.address.AddressPrefix.index: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.forsPublicKeyFromSignature: ShrincsProofs.Spec.Stateless
+theorem ShrincsProofs.Rust.StatelessSignature.decode_stateless_spec :
+  ∀ (signatureBytes : Aeneas.Std.Slice Aeneas.Std.U8),
+    Aeneas.Std.WP.spec (bitcoin2050_shrincs.signature.decode_stateless signatureBytes) fun result =>
+      match result with
+      | Aeneas.Std.core.result.Result.Ok (bitcoin2050_shrincs.signature.SignatureView.Stateless view) =>
+        signatureBytes.length = OfNat.ofNat 5777 ∧
+          ShrincsProofs.Rust.StatelessSignature.CutAsSlhDsa (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
+            view
+      | Aeneas.Std.core.result.Result.Ok (bitcoin2050_shrincs.signature.SignatureView.Stateful a) => False
+      | Aeneas.Std.core.result.Result.Err a => signatureBytes.length ≠ OfNat.ofNat 5777
+  bitcoin2050_shrincs.signature.SignatureView: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.signature.SignatureDecodeError: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.signature.decode_stateless: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.signature.StatelessSignature: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.StatelessSignature.decode_stateless_spec.match_1 :=
+  fun motive result h_1 h_2 h_3 =>
+    Aeneas.Std.core.result.Result.casesOn result
+      (fun a => bitcoin2050_shrincs.signature.SignatureView.casesOn a (fun a => h_1 a) fun a => h_2 a) fun a => h_3 a
+  bitcoin2050_shrincs.signature.StatefulSignature: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.StatelessSignature.CutAsSlhDsa :=
+  fun bytes view =>
+    ShrincsProofs.Rust.Copies.byteValues view.randomizer.val =
+        ShrincsProofs.Spec.slice bytes (OfNat.ofNat 1) (OfNat.ofNat 17) ∧
+      ShrincsProofs.Rust.Copies.byteValues view.fors_trees.bytes.val =
+          ShrincsProofs.Spec.slice bytes (OfNat.ofNat 17) (OfNat.ofNat 2257) ∧
+        view.fors_trees.bytes.length = OfNat.ofNat 2240 ∧
+          ShrincsProofs.Rust.Copies.byteValues view.layers.val =
+              ShrincsProofs.Spec.slice bytes (OfNat.ofNat 2257) (OfNat.ofNat 5777) ∧
+            view.layers.length = OfNat.ofNat 3520
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+theorem ShrincsProofs.Rust.Hypertree.hypertree_root_spec :
+  ∀ (hashes : bitcoin2050_shrincs.tweakable.TweakableHash) (layers : Aeneas.Std.Slice Aeneas.Std.U8)
+    (forsPublicKey : Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize) (treeIndex : Aeneas.Std.U64)
+    (leafIndex : Aeneas.Std.U32) (pkSeed : List ℕ),
+    ShrincsProofs.Rust.TweakableHashes.Seeded hashes pkSeed →
+      layers.length = OfNat.ofNat 3520 →
+        Aeneas.Std.WP.spec (bitcoin2050_shrincs.verify.hypertree_root hashes layers forsPublicKey treeIndex leafIndex)
+          fun result =>
+          ShrincsProofs.Rust.Copies.byteValues result.1.val =
+              ShrincsProofs.Spec.hypertreeRoot (ShrincsProofs.Rust.Copies.byteValues layers.val) pkSeed (OfNat.ofNat 5)
+                (OfNat.ofNat 0) (ShrincsProofs.Rust.Copies.byteValues forsPublicKey.val)
+                (Aeneas.Std.UScalar.val treeIndex) (Aeneas.Std.UScalar.val leafIndex) ∧
+            ShrincsProofs.Rust.TweakableHashes.Seeded result.2 pkSeed
+  bitcoin2050_shrincs.tweakable.TweakableHash: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.TweakableHashes.Seeded :=
+  fun hashes pkSeed =>
+    pkSeed.length = OfNat.ofNat 16 ∧
+      ShrincsProofs.Rust.Sha256.hashWordsOf hashes.seeded_state =
+        ShrincsProofs.Spec.Sha256.hashBlocks ShrincsProofs.Spec.Sha256.initialHash
+          (pkSeed ++ ShrincsProofs.Spec.zeros (OfNat.ofNat 48))
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+  bitcoin2050_shrincs.verify.hypertree_root: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+  ShrincsProofs.Spec.hypertreeRoot: ShrincsProofs.Spec.Stateless
+theorem ShrincsProofs.Rust.VerifyEvery.verify_signature_spec :
+  ∀ (chosenEngine : bitcoin2050_shrincs.engine.Sha256Engine)
+    (message signatureBytes context publicKey : Aeneas.Std.Slice Aeneas.Std.U8),
+    message.length ≤ OfNat.ofNat 2 ^ OfNat.ofNat 61 - OfNat.ofNat 384 →
+      Aeneas.Std.WP.spec
+        (bitcoin2050_shrincs.verify.verify_with_engine chosenEngine message signatureBytes context publicKey)
+        fun answer =>
+        ShrincsProofs.Rust.Verify.Accepts answer ↔
+          ShrincsProofs.Spec.shrincsVerify (ShrincsProofs.Rust.Copies.byteValues message.val)
+              (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
+              (ShrincsProofs.Rust.Copies.byteValues context.val) (ShrincsProofs.Rust.Copies.byteValues publicKey.val) =
+            true
+  bitcoin2050_shrincs.engine.Sha256Engine: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.Verified: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.VerifyError: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.verify_with_engine: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Verify.Accepts :=
+  fun answer => ∃ verified, answer = Aeneas.Std.core.result.Result.Ok verified
+  ShrincsProofs.Spec.shrincsVerify: ShrincsProofs.Spec.Verify
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+theorem ShrincsProofs.Rust.VerifyEvery.verify_spec :
+  ∀ (message signatureBytes context publicKey : Aeneas.Std.Slice Aeneas.Std.U8),
+    message.length ≤ OfNat.ofNat 2 ^ OfNat.ofNat 61 - OfNat.ofNat 384 →
+      Aeneas.Std.WP.spec (bitcoin2050_shrincs.verify.verify message signatureBytes context publicKey) fun answer =>
+        ShrincsProofs.Rust.Verify.Accepts answer ↔
+          ShrincsProofs.Spec.shrincsVerify (ShrincsProofs.Rust.Copies.byteValues message.val)
+              (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
+              (ShrincsProofs.Rust.Copies.byteValues context.val) (ShrincsProofs.Rust.Copies.byteValues publicKey.val) =
+            true
+  bitcoin2050_shrincs.verify.Verified: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.VerifyError: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.verify: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Verify.Accepts :=
+  fun answer => ∃ verified, answer = Aeneas.Std.core.result.Result.Ok verified
+  ShrincsProofs.Spec.shrincsVerify: ShrincsProofs.Spec.Verify
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes

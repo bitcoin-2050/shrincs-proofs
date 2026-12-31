@@ -1,0 +1,6 @@
+theorem ShrincsProofs.Export.shrincsVerify_same :
+  ∀ (message signature context publicKey : List ℕ),
+    ShrincsProofs.Export.shrincsVerify message signature context publicKey =
+      ShrincsProofs.Spec.shrincsVerify message signature context publicKey
+  ShrincsProofs.Export.shrincsVerify: ShrincsProofs.Export.Specification
+  ShrincsProofs.Spec.shrincsVerify: ShrincsProofs.Spec.Verify

@@ -1,0 +1,15 @@
+SameVerify.the_two_specifications_agree
+     : forall message signature context public_key : list nat,
+       @ListDef.Forall nat (fun byte : nat => byte < 256) signature ->
+       SameNumbers.truth
+         (ImportSpecification.ShrincsProofs_Export_shrincsVerify
+            (@SameNumbers.lean_list nat Lean.Nat SameNumbers.lean_number
+               message)
+            (@SameNumbers.lean_list nat Lean.Nat SameNumbers.lean_number
+               signature)
+            (@SameNumbers.lean_list nat Lean.Nat SameNumbers.lean_number
+               context)
+            (@SameNumbers.lean_list nat Lean.Nat SameNumbers.lean_number
+               public_key)) =
+       SpecificationVerify.shrincs_verify message signature context
+         public_key
