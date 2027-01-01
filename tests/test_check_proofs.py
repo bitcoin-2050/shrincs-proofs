@@ -23,6 +23,7 @@ sys.path.insert(0, str(PROOFS_FOLDER / "tools"))
 
 import check_proofs  # noqa: E402  (the folder is added to the path just above)
 import ndjson_to_text_export  # noqa: E402
+import proved_pages  # noqa: E402
 
 LIBRARY_FOLDER = os.environ.get("SHRINCS_LIBRARY")
 RUNNER = os.environ.get("SHRINCS_RUNNER", "").split()
@@ -558,16 +559,18 @@ class ExportConversionTests(unittest.TestCase):
 
 
 class RepositoryTests(unittest.TestCase):
-    def test_derived_the_readme_names_every_theorem_and_every_axiom(self):
-        readme = (PROOFS_FOLDER / "README.md").read_text()
+    def test_derived_the_pages_name_every_theorem_and_every_axiom(self):
+        # The full name of a theorem is read in the file that its link leads to.
+        listed_theorems = [theorem for page in proved_pages.pages_in_order(PROOFS_FOLDER)
+                           for theorem in proved_pages.theorems_of_page(PROOFS_FOLDER, page)]
+        assumptions = (PROOFS_FOLDER / "ASSUMPTIONS.md").read_text()
         for language in check_proofs.read_theorems(PROOFS_FOLDER).values():
             for statement in language["theorems"]:
-                self.assertIn(f"`{statement['function']}`", readme)
-                self.assertIn(f"`{statement['theorem']}`", readme)
+                self.assertEqual(listed_theorems.count((statement["function"], statement["theorem"])), 1, statement)
             for theorem in language.get("joined_by", []):
-                self.assertIn(f"`{theorem}`", readme)
+                self.assertEqual(listed_theorems.count((None, theorem)), 1, theorem)
             for axiom in language["allowed_axioms"]:
-                self.assertIn(f"`{axiom}`", readme)
+                self.assertIn(f"`{axiom}`", assumptions)
 
     def test_derived_the_pages_give_the_number_of_functions_proved(self):
         theorems = check_proofs.read_theorems(PROOFS_FOLDER)
@@ -583,7 +586,7 @@ class RepositoryTests(unittest.TestCase):
         for page in ("README.md", "ASSUMPTIONS.md"):
             text = (PROOFS_FOLDER / page).read_text()
             counts = re.findall(
-                r"Functions proved so far: (\d+) in both languages, (\d+) in Rust only, (\d+) in C only\.", text)
+                r"Functions proved(?:\*\*)?: (\d+) in both languages, (\d+) in Rust only, (\d+) in C only\.", text)
             self.assertEqual(counts, [expected], page)
 
     def test_derived_a_function_that_names_its_rust_twin_names_one_that_is_proved(self):

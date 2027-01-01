@@ -26,7 +26,8 @@ A contribution that does not follow this can be closed without review. Your Engl
 ## Proofs
 
 - Whole names, short lemmas, one fact per lemma. Comments say why.
-- A new theorem goes into `theorems.json`, `README.md` and `ASSUMPTIONS.md`, with what it rests on.
+- A new theorem goes into `theorems.json` and into the page of its block, in [proved](proved). What it rests on goes into `ASSUMPTIONS.md`.
+- `python3 tools/proved_pages.py --write` then puts the lines of the links and the counts of the README right.
 
 This must pass, and end with the list of the theorems:
 
