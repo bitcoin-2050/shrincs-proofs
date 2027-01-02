@@ -14,10 +14,13 @@ PROOFS = pathlib.Path(__file__).resolve().parent.parent
 LIBRARY_VARIABLE = "SHRINCS_LIBRARY"
 # How the classes of tests that need something are named. Each image runs those of its prover.
 WITH_LEAN, WITH_ROCQ = "WithLean", "WithRocq"
+# The engines on the instructions of a processor whose proofs are in ../engines, with the class of their own tests. They
+# are checked when they are asked for, by --engine: the proofs of the default build do not rest on them.
+ENGINES = {"arm-sha2": "ArmSha2", "x86-avx2": "X86Avx2", "x86-sha-ni": "X86ShaNi"}
 
 # What the checker prints: a title and a count for each group of theorems, then a line for each theorem.
-RUST_THEOREMS = r"^(?:Rust|Equality in Lean): (\d+) theorems"
-C_THEOREMS = r"^(?:C|The whole C library|Equality in Rocq): (\d+) theorems"
+RUST_THEOREMS = r"^(?:Rust(?: with \S+)?|Equality in Lean): (\d+) theorems"
+C_THEOREMS = r"^(?:C|The whole C library|The steps of CompCert|Equality in Rocq): (\d+) theorems"
 THEOREM_LINES = r"^proofs: |^\S.*: \d+ theorems|^  \S.*: \S+$"
 # A test that is skipped is not counted.
 PASSED_TESTS = r" \.\.\. ok$"
@@ -92,6 +95,16 @@ def rust_checks(options, crate, library):
     ]
 
 
+def engine_checks(options, engine, crate, library):
+    return [
+        Check(f"the Rust with {engine}, translated again, and its proofs, replayed",
+              (proof_check(options, "--crate", crate, "--aeneas", options.aeneas, "--engine", engine),),
+              RUST_THEOREMS, "theorems", is_quick=True, shown_pattern=f"{THEOREM_LINES}|^{engine}: "),
+        Check(f"the tests of {engine} that need Lean, mistakes included", (tests(ENGINES[engine], library=library),),
+              PASSED_TESTS, "tests"),
+    ]
+
+
 def c_checks(options, library):
     return [
         Check("the C, read by clightgen, and its proofs, replayed",
@@ -104,11 +117,11 @@ def c_checks(options, library):
     ]
 
 
-def code_of_the_proofs(language, history, options):
-    """The folder of the code in this language, at the last commit that the proofs are about."""
-    folder = options.work.resolve() / f"code-{language.lower()}"
-    commit = check_out_matching_code(history, PROOFS / language.lower() / "translated-sources.sha256", folder)
-    print(f"The {language}: commit {commit[:SHORT_COMMIT_LENGTH]}, the last one that these proofs are about")
+def code_of_the_proofs(name, history, digests_folder, options):
+    """The folder of the code, at the last commit that has the files whose digests are in this folder of the proofs."""
+    folder = options.work.resolve() / f"code-{name.lower().replace(' ', '-')}"
+    commit = check_out_matching_code(history, PROOFS / digests_folder / "translated-sources.sha256", folder)
+    print(f"The {name}: commit {commit[:SHORT_COMMIT_LENGTH]}, the last one that these proofs are about")
     return folder
 
 
@@ -118,13 +131,22 @@ def main():
     parser.add_argument("--crate", type=pathlib.Path, required=True, help="the repository of the Rust, or its bundle")
     parser.add_argument("--library", type=pathlib.Path, required=True, help="the repository of the C, or its bundle")
     parser.add_argument("--aeneas", type=pathlib.Path, help="the folder of Charon and Aeneas, for the Rust")
+    parser.add_argument("--engine", choices=sorted(ENGINES), help="the Rust built with this engine too")
     options = parser.parse_args()
-    crate = code_of_the_proofs("Rust", options.crate, options)
+    if options.engine is not None and options.language != "rust":
+        parser.error("--engine is about the Rust: reproduce.sh rust --engine <name>")
+    crate = code_of_the_proofs("Rust", options.crate, "rust", options)
     leave_the_library_alone(crate)
-    library = code_of_the_proofs("C", options.library, options)
+    library = code_of_the_proofs("C", options.library, "c", options)
     if options.language == "rust":
         versions = (("lean", "--version"), ("rustc", "--version"))
-        return run_checks.main(rust_checks(options, crate, library), options, versions)
+        chosen_checks = rust_checks(options, crate, library)
+        if options.engine is not None:
+            engine_crate = code_of_the_proofs(f"Rust with {options.engine}", options.crate,
+                                              f"engines/{options.engine}/rust", options)
+            leave_the_library_alone(engine_crate)
+            chosen_checks += engine_checks(options, options.engine, engine_crate, library)
+        return run_checks.main(chosen_checks, options, versions)
     # Asked to opam: CompCert 3.18 still says of itself that it is 3.17.
     packages = [("opam", "list", "--installed", "--short", "--columns=name,installed-version", name)
                 for name in ("coq-vst", "coq-compcert")]

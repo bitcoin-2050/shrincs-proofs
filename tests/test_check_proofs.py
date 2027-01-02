@@ -180,6 +180,52 @@ class AxiomTests(unittest.TestCase):
             check_proofs.check_axioms("Indexes.base_2b", ["propext", "sorryAx"], ["propext"])
 
 
+class AxiomsOfCompCertTests(unittest.TestCase):
+    """Two theorems may rest on what CompCert leaves open, each on its own list: no other theorem may."""
+
+    STEPS, END = "CompCertSteps.compcert_steps_are_these", "CompCertEnds.no_infinite_run_in_compcert"
+    PARAMETERS = {"Events.external_functions_sem", "Events.inline_assembly_sem"}
+    PROPERTIES = {"Events.external_functions_properties", "Events.inline_assembly_properties"}
+
+    def setUp(self):
+        self.theorems = check_proofs.read_theorems(PROOFS_FOLDER)
+        self.section = self.theorems["steps_of_compcert"]
+
+    def names_of_compcert(self, section, statement):
+        return {axiom for axiom in check_proofs.allowed_axioms_of(section, statement) if axiom.startswith("Events.")}
+
+    def check(self, theorem, axioms):
+        statements = {**self.section, "theorems": [statement for statement in self.section["theorems"]
+                                                   if statement["theorem"] == theorem]}
+        return check_proofs.axioms_of_theorems(statements, "", lambda output, name: axioms)
+
+    def test_passing_each_of_the_two_rests_on_its_own_list(self):
+        self.check(self.STEPS, sorted(self.PARAMETERS))
+        self.check(self.END, sorted(self.PARAMETERS | self.PROPERTIES))
+
+    def test_breaking_what_only_the_second_may_rest_on_is_refused_to_the_first(self):
+        with self.assertRaisesRegex(check_proofs.CheckError,
+                                    f"^{self.STEPS}: rests on Events.external_functions_properties$"):
+            self.check(self.STEPS, ["Events.external_functions_properties"])
+
+    def test_neutral_a_theorem_without_a_list_keeps_that_of_its_section(self):
+        for section in (self.theorems["rust"], self.theorems["c"]):
+            for statement in section["theorems"]:
+                self.assertEqual(check_proofs.allowed_axioms_of(section, statement), section["allowed_axioms"])
+
+    def test_inverse_a_name_of_compcert_is_refused_to_a_theorem_of_the_c(self):
+        section = self.theorems["c"]
+        for name in sorted(self.PARAMETERS | self.PROPERTIES):
+            with self.assertRaisesRegex(check_proofs.CheckError, f": rests on {name}$"):
+                check_proofs.axioms_of_theorems(section, "", lambda output, theorem, axiom=name: [axiom])
+
+    def test_derived_only_these_two_may_rest_on_a_name_of_compcert(self):
+        allowed = {statement["theorem"]: names for section in self.theorems.values()
+                   for statement in section["theorems"]
+                   if (names := self.names_of_compcert(section, statement))}
+        self.assertEqual(allowed, {self.STEPS: self.PARAMETERS, self.END: self.PARAMETERS | self.PROPERTIES})
+
+
 def follow_with_git(folder):
     """Makes the folder a repository that follows every file in it."""
     for command in (["git", "init", "--quiet"], ["git", "add", "--all"]):
@@ -256,7 +302,9 @@ class StatementTests(unittest.TestCase):
         self.assertEqual((self.build_folder / "statements-rust.txt").read_text(), weaker_statement)
 
     def test_breaking_a_changed_specification_is_refused(self):
-        for name in ("ShrincsProofs/Spec/Indexes.lean", "ShrincsProofs/Spec/Sha256.lean", "c/proofs/SpecificationIndexes.v", "c/proofs/ProgramIndexes.v",
+        for name in ("ShrincsProofs/Spec/Indexes.lean", "ShrincsProofs/Spec/Sha256.lean",
+                     "ShrincsProofs/Spec/Compressions.lean", "c/proofs/SpecificationIndexes.v",
+                     "c/proofs/ProgramIndexes.v",
                      "ShrincsProofs/Rust/Extracted/Crate.lean", "c/units/library.c"):
             with self.subTest(file=name):
                 original = (self.folder / name).read_text()
@@ -280,6 +328,41 @@ class StatementTests(unittest.TestCase):
         digests_file.write_text("".join(line for line in lines if not line.rstrip().endswith(left_out)))
         with self.assertRaisesRegex(check_proofs.CheckError, "a statement speaks of c/proofs/ProgramIndexes.v"):
             self.check("c", self.recorded("c"))
+
+    def leave_out_of_the_digests(self, *names):
+        digests_file = self.folder / "statements" / "defining-files.sha256"
+        lines = digests_file.read_text().splitlines(keepends=True)
+        digests_file.write_text("".join(line for line in lines if not line.rstrip().endswith(names)))
+
+    def test_breaking_what_it_means_to_end_left_out_of_the_digests_is_refused(self):
+        # CompCertSteps.v rests on it: both are taken out, so that only the statement tells.
+        self.leave_out_of_the_digests("c/proofs/Ends.v", "c/proofs/CompCertSteps.v")
+        with self.assertRaisesRegex(check_proofs.CheckError, "a statement speaks of c/proofs/Ends.v"):
+            self.check("c", self.recorded("c"))
+
+    def test_breaking_a_changed_meaning_of_to_end_is_refused(self):
+        ends_file = self.folder / "c" / "proofs" / "Ends.v"
+        ends_file.write_text(ends_file.read_text().replace("Mem.valid_block before block ->", "False ->"))
+        with self.assertRaisesRegex(check_proofs.CheckError, "^c/proofs/Ends.v: changed since"):
+            self.check("c", self.recorded("c"))
+
+    def test_neutral_the_file_that_proves_a_theorem_is_not_one_it_speaks_of(self):
+        self.assertRegex(self.recorded("c"), r"(?m)^EndsVerify\.shrincs_verify_ends$")
+        self.assertNotIn("EndsVerify.v", (self.folder / "statements" / "defining-files.sha256").read_text())
+        self.check("c", self.recorded("c"))
+
+    def test_inverse_the_same_file_named_inside_a_statement_is_one_it_speaks_of(self):
+        statement = "EndsVerify.shrincs_verify_ends\n     : EndsVerify.something library.prog\n"
+        (self.folder / "statements" / "c.txt").write_text(statement)
+        with self.assertRaisesRegex(check_proofs.CheckError, "a statement speaks of c/proofs/EndsVerify.v"):
+            self.check("c", statement)
+
+    def test_derived_the_theorems_about_the_end_speak_of_the_call_of_the_library(self):
+        statements = self.recorded("c")
+        for theorem in ("EndsVerify.shrincs_verify_ends", "Returns.shrincs_verify_returns"):
+            statement = statements.partition(f"\n{theorem}\n")[2].partition("\nReturns.")[0]
+            self.assertIn("library.f_shrincs_verify", statement)
+            self.assertIn("library.prog", statement)
 
     def test_breaking_an_answer_without_the_mark_is_refused(self):
         with self.assertRaisesRegex(check_proofs.CheckError, "^no statement was printed$"):
@@ -569,8 +652,9 @@ class RepositoryTests(unittest.TestCase):
                 self.assertEqual(listed_theorems.count((statement["function"], statement["theorem"])), 1, statement)
             for theorem in language.get("joined_by", []):
                 self.assertEqual(listed_theorems.count((None, theorem)), 1, theorem)
-            for axiom in language["allowed_axioms"]:
-                self.assertIn(f"`{axiom}`", assumptions)
+            for statement in language["theorems"]:
+                for axiom in check_proofs.allowed_axioms_of(language, statement):
+                    self.assertIn(f"`{axiom}`", assumptions)
 
     def test_derived_the_pages_give_the_number_of_functions_proved(self):
         theorems = check_proofs.read_theorems(PROOFS_FOLDER)
@@ -605,6 +689,45 @@ class RepositoryTests(unittest.TestCase):
     def test_derived_no_file_of_clightgen_is_kept_in_git(self):
         ignored = (PROOFS_FOLDER / ".gitignore").read_text()
         self.assertIn("/c/generated-clightgen/", ignored)
+
+
+class CountTests(unittest.TestCase):
+    """The number of compressions told with an accepted signature: what the theorem says of it, where it is proved."""
+
+    COUNT = re.compile(r" ∧\s+Aeneas\.Std\.UScalar\.val verified\.compressions =\s+"
+                       r"ShrincsProofs\.Spec\.verificationCompressions(?:\s+\(ShrincsProofs\.Rust\.Copies\.byteValues "
+                       r"(message|signatureBytes|context|publicKey)\.val\)){4}$")
+    # What a file says when it opens the engine: the counter itself, a function of one engine, or one that chooses.
+    INSIDE_THE_ENGINE = re.compile(r"\bHashEngine\.count\b|_portable\b|\bunfold engine\.HashEngine\.(?:compress|hash)_")
+
+    def proposition_of(self, theorem):
+        """What the theorem says, without its name and without the list of the files that define its words."""
+        recorded = (PROOFS_FOLDER / "statements" / "rust.txt").read_text()
+        statement = recorded.split(f"theorem ShrincsProofs.Rust.VerifyEvery.{theorem} :\n")[1]
+        return re.split(r"\n  (?=bitcoin2050_shrincs\.)", statement)[0]
+
+    def test_passing_the_theorem_of_the_verdict_gives_the_number_of_compressions(self):
+        for theorem in ("verify_signature_spec", "verify_spec"):
+            self.assertRegex(self.proposition_of(theorem), self.COUNT)
+
+    def test_breaking_a_bound_in_the_place_of_the_number_is_not_taken_for_it(self):
+        bound = self.proposition_of("verify_signature_spec").replace("compressions =", "compressions ≤")
+        self.assertNotRegex(bound, self.COUNT)
+
+    def test_neutral_the_text_that_rocq_reads_does_not_speak_of_the_count(self):
+        under_the_export = check_proofs.modules_under(PROOFS_FOLDER, check_proofs.EXPORTED_MODULE)
+        self.assertIn("ShrincsProofs.Spec.Verify", under_the_export)
+        self.assertNotIn("ShrincsProofs.Spec.Compressions", under_the_export)
+
+    def test_derived_without_the_number_the_theorem_says_word_for_word_what_it_said_before(self):
+        for theorem, earlier in (("verify_signature_spec", "verify_signature_kind"), ("verify_spec", "verify_kind")):
+            self.assertEqual(self.COUNT.sub("", self.proposition_of(theorem)), self.proposition_of(earlier))
+
+    def test_derived_two_files_of_the_count_look_inside_the_engine(self):
+        """What its portable half counts, in every build, and what the whole engine counts, in one."""
+        files = (PROOFS_FOLDER / "ShrincsProofs" / "Rust").glob("*Counts.lean")
+        names = {file.name for file in files if self.INSIDE_THE_ENGINE.search(file.read_text())}
+        self.assertEqual(names, {"PortableEngineCounts.lean", "EngineCounts.lean"})
 
 
 class CopiedProofs(unittest.TestCase):
@@ -836,6 +959,72 @@ class ChangedCodeWithRocqTests(CopiedProofs):
                      binding + "SHRINCS_STATELESS_ROOT_OFFSET], message,")
         self.assert_the_c_is_refused_by("VerifShrincsVerify")
 
+    # Mistakes that can keep a loop from stopping: the proofs that the C ends must refuse them all.
+
+    def test_inverse_a_loop_that_does_not_count_in_the_c_breaks_the_proof_that_it_ends(self):
+        replace_once(self.library_folder / "src" / "big_endian.h",
+                     "for (unsigned i = 0; i < 8u; i++) {", "for (unsigned i = 0; i < 8u;) {")
+        self.assert_the_c_is_refused_by("EndsVerify")
+
+    def test_inverse_a_counter_put_back_to_zero_in_the_c_breaks_the_proof_that_it_ends(self):
+        replace_once(self.library_folder / "src" / "chains.h",
+                     "walking_counts[step]++;", "walking_counts[step]++;\n            step = 0;")
+        self.assert_the_c_is_refused_by("EndsVerify")
+
+    def test_inverse_blocks_counted_by_zero_in_the_c_break_the_proof_that_it_ends(self):
+        replace_once(self.library_folder / "src" / "engine.h", "done += SHRINCS_MAX_LANES) {", "done += 0u) {")
+        self.assert_the_c_is_refused_by("EndsBlocks")
+
+    def test_inverse_lanes_counted_by_zero_in_the_c_break_the_proof_that_it_ends(self):
+        replace_once(self.library_folder / "src" / "engine.h", "lane += 2u) {", "lane += 0u) {")
+        self.assert_the_c_is_refused_by("EndsChains")
+
+    def test_inverse_bytes_of_no_bit_in_the_c_break_the_proof_that_it_ends(self):
+        replace_once(self.library_folder / "src" / "indexes.h",
+                     "#define SHRINCS_INDEX_BITS_PER_BYTE 8u", "#define SHRINCS_INDEX_BITS_PER_BYTE 0u")
+        self.assert_the_c_is_refused_by("EndsChains")
+
+    def test_inverse_nearly_every_block_asked_for_in_the_c_breaks_the_proof_that_it_ends(self):
+        # The loop that hashes them is right: it is the call that makes it start again from zero.
+        call = "shrincs_hash_blocks(hashes, blocks, {}, nodes);\n    for"
+        replace_once(self.library_folder / "src" / "trees.h", call.format("SHRINCS_SPHX_FORS_COUNT"),
+                     call.format("(size_t)0 - 1u"))
+        self.assert_the_c_is_refused_by("EndsVerify")
+
+    def test_neutral_a_wrong_answer_in_the_c_changes_nothing_to_the_proof_that_it_ends(self):
+        replace_once(self.library_folder / "src" / "verify.h",
+                     "memcmp(root, stateful_root, SHRINCS_HASH_SIZE_BYTES) != 0", "memcmp(root, stateful_root, 8u) != 0")
+        self.record_digests()
+        self.keep_the_proof("Returns")
+        # Every proof passes: it is the list of the statements, which was emptied, that is refused after them.
+        with self.assertRaisesRegex(check_proofs.CheckError, "^c.txt: the theorems do not say what it records"):
+            self.check_c()
+
+    def check_the_steps_of_compcert(self):
+        """Compiles what the theorems about CompCert's own steps rest on, then these, and asks for their axioms."""
+        digests_file = self.proofs_folder / "statements" / "defining-files.sha256"
+        digest = hashlib.sha256((self.proofs_folder / "c" / "proofs" / "Ends.v").read_bytes()).hexdigest()
+        digests_file.write_text(re.sub(r"\S+  c/proofs/Ends.v\n", f"{digest}  c/proofs/Ends.v\n", digests_file.read_text()))
+        self.keep_the_proof("Returns")
+        # Every proof passes: it is the list of the statements, which was emptied, that is refused after them.
+        with self.assertRaisesRegex(check_proofs.CheckError, "^c.txt: the theorems do not say what it records"):
+            self.check_c()
+        return check_proofs.check_steps_of_compcert(self.proofs_folder, self.build_folder, RUNNER)
+
+    def test_passing_the_steps_of_the_end_are_those_of_compcert(self):
+        proved_statements = self.check_the_steps_of_compcert()
+        for statement, axioms in proved_statements:
+            self.assertEqual(sorted(axioms), sorted(statement["allowed_axioms"]), statement["theorem"])
+
+    def test_breaking_a_rule_of_the_c_left_out_of_the_steps_is_refused(self):
+        """No proof about the library needs the rule of `goto`, which it never uses: only CompCert shows it missing."""
+        replace_once(self.proofs_folder / "c" / "proofs" / "Ends.v",
+                     "  | where_goto : forall f label k e le m found k',\n"
+                     "      find_label label (fn_body f) (call_cont k) = Some (found, k') ->\n"
+                     "      step_where outside ge (State f (Sgoto label) k e le m) (State f found k' e le m)\n", "")
+        with self.assertRaisesRegex(check_proofs.CheckError, "proofs/CompCertSteps.v\n"):
+            self.check_the_steps_of_compcert()
+
     def check_the_equality_in_rocq(self):
         """Compiles the specification that the C is proved against, as the replay of the C does, and the equality."""
         name = "c/proofs/SpecificationStateful.v"
@@ -876,6 +1065,20 @@ class ChangedCodeWithLeanTests(CopiedProofs):
     def assert_the_rust_is_refused_by(self, module, before, after):
         """The proof `module` fails once the translation says `after` where it said `before`."""
         replace_once(self.proofs_folder / "ShrincsProofs" / "Rust" / "Extracted" / "Crate.lean", before, after)
+        with self.assertRaisesRegex(check_proofs.CheckError, f"{module}.lean"):
+            check_proofs.run([*RUNNER, "lake", "build", f"ShrincsProofs.Rust.{module}"], self.proofs_folder)
+
+    def assert_the_key_is_refused_by(self, module, before, after):
+        """The steps of a public key are written again in KeySteps.lean. A mistake in the translation alone is refused by the
+        proof that the crate runs these steps, and the same mistake in both by the proof `module` of what they compute."""
+        self.assert_the_rust_is_refused_by("EngineKeys", before, after)
+        replace_once(self.proofs_folder / "ShrincsProofs" / "Rust" / "KeySteps.lean", before, after)
+        with self.assertRaisesRegex(check_proofs.CheckError, f"{module}.lean"):
+            check_proofs.run([*RUNNER, "lake", "build", f"ShrincsProofs.Rust.{module}"], self.proofs_folder)
+
+    def assert_the_formula_is_refused_by(self, module, before, after):
+        """The proof `module` fails once the number of compressions is said to be `after` where it was `before`."""
+        replace_once(self.proofs_folder / "ShrincsProofs" / "Spec" / "Compressions.lean", before, after)
         with self.assertRaisesRegex(check_proofs.CheckError, f"{module}.lean"):
             check_proofs.run([*RUNNER, "lake", "build", f"ShrincsProofs.Rust.{module}"], self.proofs_folder)
 
@@ -935,8 +1138,8 @@ class ChangedCodeWithLeanTests(CopiedProofs):
                                            "let next_hash_index ← i3 + 0#u32")
 
     def test_inverse_a_key_hashed_under_the_address_of_its_counter_in_the_rust_breaks_its_proof(self):
-        self.assert_the_rust_is_refused_by("WotsC", "let public_key_address ← address.Address.wots_c_public_key leaf",
-                                           "let public_key_address ← address.Address.wots_c_grind leaf")
+        self.assert_the_key_is_refused_by("WotsC", "let public_key_address ← address.Address.wots_c_public_key leaf",
+                                          "let public_key_address ← address.Address.wots_c_grind leaf")
 
     def test_inverse_a_climb_that_skips_an_ancestor_in_the_rust_breaks_its_proof(self):
         self.assert_the_rust_is_refused_by("Fxmss", "let i1 ← ancestor_index >>> 1#i32",
@@ -960,8 +1163,8 @@ class ChangedCodeWithLeanTests(CopiedProofs):
 
     def test_inverse_a_key_hashed_under_the_address_of_a_chain_in_the_rust_breaks_its_proof(self):
         key_pair = "key_pair.tree key_pair.keypair_index"
-        self.assert_the_rust_is_refused_by("WotsTw", f"address.Address.wots_tw_public_key {key_pair}",
-                                           f"address.Address.wots_tw_hash {key_pair} 0#u32")
+        self.assert_the_key_is_refused_by("WotsTw", f"address.Address.wots_tw_public_key {key_pair}",
+                                          f"address.Address.wots_tw_hash {key_pair} 0#u32")
 
     def test_inverse_a_side_read_one_level_too_high_in_the_rust_breaks_its_proof(self):
         self.assert_the_rust_is_refused_by("Xmss", "let i1 ← keypair_index >>> level",
@@ -990,9 +1193,77 @@ class ChangedCodeWithLeanTests(CopiedProofs):
     def test_inverse_the_longest_message_called_too_long_in_the_rust_breaks_its_proof(self):
         self.assert_the_rust_is_refused_by("VerifyEvery", "ok (length_bytes > i)", "ok (length_bytes >= i)")
 
+    def test_inverse_a_signature_without_state_told_as_one_with_state_in_the_rust_breaks_its_proof(self):
+        self.assert_the_rust_is_refused_by("VerifyEvery", "verify.verdict verify.SignatureKind.Stateless refusal",
+                                           "verify.verdict (verify.SignatureKind.Stateful 0#u8) refusal")
+
+    def test_inverse_a_wrong_leaf_height_told_in_the_rust_breaks_its_proof(self):
+        self.assert_the_rust_is_refused_by("VerifyEvery", "(verify.SignatureKind.Stateful ss.leaf.height)",
+                                           "(verify.SignatureKind.Stateful 0#u8)")
+
     def test_inverse_a_message_given_as_the_context_by_verify_in_the_rust_breaks_its_proof(self):
         call = "verify.verify_with_engine se message signature"
-        self.assert_the_rust_is_refused_by("VerifyEvery", f"{call} context public_key", f"{call} message public_key")
+        self.assert_the_rust_is_refused_by("VerifyDefault", f"{call} context public_key", f"{call} message public_key")
+
+    def test_inverse_a_block_of_a_chain_or_a_node_left_out_of_the_count_in_the_rust_breaks_its_proof(self):
+        before = "let self1 ← engine.HashEngine.count self {}#usize\n  let start_state1"
+        self.assert_the_rust_is_refused_by("EngineCounts", before.format(1), before.format(0))
+
+    def test_inverse_a_block_of_a_long_message_counted_twice_in_the_rust_breaks_its_proof(self):
+        before = "compress_block state block\n      let self1 ← engine.HashEngine.count self {}#usize"
+        self.assert_the_rust_is_refused_by("PortableEngineCounts", before.format(1), before.format(2))
+
+    def test_inverse_blocks_hashed_together_counted_as_one_in_the_rust_breaks_its_proof(self):
+        self.assert_the_rust_is_refused_by("PortableEngineCounts", "let self1 ← engine.HashEngine.count self i\n",
+                                           "let self1 ← engine.HashEngine.count self 1#usize\n")
+
+    def test_inverse_the_block_of_the_seed_left_out_of_the_count_in_the_rust_breaks_its_proof(self):
+        self.assert_the_rust_is_refused_by("StreamCounts", "ok { hashing := hashing1, seeded_state }",
+                                           "ok { hashing, seeded_state }")
+
+    def test_inverse_the_last_block_of_a_stream_left_out_of_the_count_in_the_rust_breaks_its_proof(self):
+        self.assert_the_rust_is_refused_by("StreamCounts", "let a ← sha256_stream.state_to_digest self1.state\n"
+                                           "  ok (a, hashing1)", "let a ← sha256_stream.state_to_digest self1.state\n"
+                                           "  ok (a, hashing)")
+
+    def test_inverse_a_count_told_as_zero_in_the_rust_breaks_its_proof(self):
+        self.assert_the_rust_is_refused_by("VerifyCounts", "{ kind, compressions := i }",
+                                           "{ kind, compressions := 0#u64 }")
+
+    def test_inverse_a_count_that_starts_at_one_in_the_rust_breaks_its_proof(self):
+        self.assert_the_rust_is_refused_by("VerifyEvery", "ok { engine := sha256_engine, compressions := 0#u64 }",
+                                           "ok { engine := sha256_engine, compressions := 1#u64 }")
+
+    def test_inverse_a_formula_with_one_level_too_many_is_refused_by_the_proof(self):
+        self.assert_the_formula_is_refused_by("VerifyEvery", "statefulBlocks (fxmssHeight - indicator)",
+                                              "statefulBlocks (fxmssHeight - indicator + 1)")
+
+    def test_inverse_a_formula_that_follows_another_leaf_of_the_hypertree_is_refused_by_the_proof(self):
+        self.assert_the_formula_is_refused_by("SignatureCounts", "(treeIndex % 2 ^ xmssTreeHeight)",
+                                              "(treeIndex / 2 ^ xmssTreeHeight)")
+
+    def axioms_of_base_2b(self):
+        check_proofs.run([*RUNNER, "lake", "build", "ShrincsProofs.Rust.Base2b"], self.proofs_folder)
+        allowed_axioms = check_proofs.read_theorems(self.proofs_folder)["rust"]["allowed_axioms"]
+        statements = {"modules": ["ShrincsProofs.Rust.Base2b"], "allowed_axioms": allowed_axioms,
+                      "theorems": [{"theorem": "ShrincsProofs.Rust.Base2b.base_2b_spec"}]}
+        return check_proofs.axioms_lean_gives(self.proofs_folder, statements, self.build_folder, RUNNER)
+
+    def test_passing_the_axioms_of_a_theorem_are_asked_to_lean(self):
+        [(_, axioms)] = self.axioms_of_base_2b()
+        self.assertEqual(sorted(axioms), ["Classical.choice", "Quot.sound", "propext"])
+
+    def test_breaking_an_axiom_that_no_word_shows_is_refused_by_its_name(self):
+        """It is added by a command: the search for the words that leave a proof open does not see it."""
+        proof = self.proofs_folder / "ShrincsProofs" / "Rust" / "Base2b.lean"
+        replace_once(proof, "namespace ShrincsProofs.Rust.Base2b\n",
+                     "run_cmd Lean.Elab.Command.liftCoreM do\n"
+                     "  Lean.addDecl (.axiomDecl ⟨⟨`one_too_many, [], Lean.mkConst ``True⟩, false⟩)\n\n"
+                     "namespace ShrincsProofs.Rust.Base2b\n")
+        replace_once(proof, "  unfold indexes.base_2b\n", "  have _ := one_too_many\n  unfold indexes.base_2b\n")
+        check_proofs.check_texts([proof], "lean")
+        with self.assertRaisesRegex(check_proofs.CheckError, "base_2b_spec: rests on one_too_many$"):
+            self.axioms_of_base_2b()
 
     def test_inverse_a_word_turned_one_bit_too_far_in_the_text_that_rocq_reads_breaks_its_equality(self):
         replace_once(self.proofs_folder / "ShrincsProofs" / "Export" / "Specification.lean",

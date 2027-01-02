@@ -241,3 +241,22 @@ VerifConstants.constants_hold_what_the_specification_says
                SeparationLogic.Sveric (ProgramSha256.constants_in_memory gv)
                (ProgramStream.initial_state_in_memory gv))
             (ProgramStatelessDigest.stateless_zeros_in_memory gv))
+EndsVerify.shrincs_verify_ends
+     : forall (memory : Memory.Mem.mem) (arguments : list Values.val),
+       Ends.ends (Clight.globalenv library.prog)
+         (Clight.Callstate
+            (@Ctypes.Internal Clight.function library.f_shrincs_verify)
+            arguments Clight.Kstop memory)
+Returns.shrincs_verify_returns
+     : forall (outside : Ends.behaviour) (arguments : list Values.val)
+         (memory : Memory.Mem.mem),
+       Ends.makes_no_array_grow outside ->
+       Ends.never_stuck outside (Clight.globalenv library.prog) Clight.Kstop
+         (Clight.Callstate
+            (@Ctypes.Internal Clight.function library.f_shrincs_verify)
+            arguments Clight.Kstop memory) ->
+       Ends.always_returns outside (Clight.globalenv library.prog)
+         Clight.Kstop
+         (Clight.Callstate
+            (@Ctypes.Internal Clight.function library.f_shrincs_verify)
+            arguments Clight.Kstop memory)

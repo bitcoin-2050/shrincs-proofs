@@ -12,6 +12,7 @@ open Aeneas Aeneas.Std Result
 open ShrincsProofs.Spec ShrincsProofs.Spec.Sha256 ShrincsProofs.Rust.Copies ShrincsProofs.Rust.Addresses
 open ShrincsProofs.Rust.TweakableHashes ShrincsProofs.Rust.Chains ShrincsProofs.Rust.HashValues
 open ShrincsProofs.Rust.StatelessAddresses ShrincsProofs.Rust.StatelessDigest
+open ShrincsProofs.Rust.Tails ShrincsProofs.Rust.WholeTrees
 
 namespace ShrincsProofs.Rust.Xmss
 
@@ -59,6 +60,34 @@ theorem xmssClimb_next (pkSeed : List Nat) (layer treeAddress keypairIndex : Nat
   rw [xmssClimb, List.range_succ, List.foldl_concat]
   rfl
 
+/-- **From the state of a seed, the whole climb of an engine is the climb of the BIP.** -/
+theorem climbedNode_seeded (pkSeed : List Nat) (layer treeAddress keypairIndex : Nat) (path leaf : List Nat)
+    (siblings : Slice (Array Std.U8 16#usize)) (seed_length : pkSeed.length = 16) (leaf_length : leaf.length = 16)
+    (levels : Nat) (enough : levels ≤ siblings.length)
+    (low : levels < 65536) (path_is : ∀ level, level < levels → valueOf siblings level = slice path (level * 16) ((level + 1) * 16)) :
+    climbedNode (seededState pkSeed) ((xmssTreeAddress layer treeAddress 0 0).take 16) keypairIndex siblings leaf levels
+      = xmssClimb pkSeed layer treeAddress keypairIndex path leaf levels := by
+  have node_length (level : Nat) : (xmssClimb pkSeed layer treeAddress keypairIndex path leaf level).length = 16 := by
+    cases level with
+    | zero => simpa [xmssClimb] using leaf_length
+    | succ level => rw [xmssClimb_next, ChainOrder.tweakableHash_length]
+  have address_is (height index : Nat) (low : height < 65536) : (xmssTreeAddress layer treeAddress 0 0).take 16
+      ++ (bigEndian 2 height ++ bigEndian 4 index) = xmssTreeAddress layer treeAddress height index :=
+    node_address _ _ _ _ _ _ low
+  induction levels with
+  | zero => simp only [climbedNode, xmssClimb, List.range_zero, List.foldl_nil]
+  | succ level induction_hypothesis =>
+    have reached := induction_hypothesis (by omega) (by omega) fun below inside => path_is below (by omega)
+    have sibling_length := valueOf_length siblings level (by omega)
+    have children_length : (orderedChildren (keypairIndex / 2 ^ level)
+        (xmssClimb pkSeed layer treeAddress keypairIndex path leaf level) (valueOf siblings level)).length = 32 := by
+      unfold orderedChildren
+      split <;> simp [node_length, sibling_length]
+    rw [climbedNode_next, reached, address_is _ _ (by omega), xmssClimb_next, tailHash_is_tweakableHash _ _ _ seed_length,
+      path_is level (by omega)]
+    rw [List.length_append, children_length]
+    simp [xmssTreeAddress, packAddress, bigEndian_length]
+
 /-- What the climb keeps true. -/
 def Climbed (pkSeed : List Nat) (tree : address.AddressPrefix) (keypairIndex : Nat) (path leaf : List Nat)
     (current : tweakable.TweakableHash × Array Std.U8 16#usize × Std.U32) : Prop :=
@@ -78,7 +107,16 @@ theorem xmss_root_from_leaf_spec (hashes : tweakable.TweakableHash) (leaf : Arra
         (byteValues leaf.val) 9 ∧
       Seeded result.2 pkSeed ⦄ := by
   have height := tree_height
-  unfold trees.xmss_root_from_leaf trees.xmss_root_from_leaf_loop
+  rcases KeySteps.xmss_steps hashes leaf keypairIndex tree authenticationPath
+    with steps_are | ⟨root, after, given, ⟨same_state, _⟩, root_is⟩
+  swap
+  · rw [given, WP.spec_ok]
+    refine ⟨?_, seeded.1, by rw [same_state]; exact seeded.2⟩
+    rw [root_is, seeded.2]
+    exact climbedNode_seeded pkSeed _ _ _ path _ _ seeded.1 (byteValues_array_length leaf) 9 (by simp [Array.to_slice])
+      (by omega) path_is
+  rw [steps_are]
+  unfold trees.xmss_root_from_leaf_loop
   apply loop.spec_decr_nat (fun current => 9 - current.2.2.val)
     (Climbed pkSeed tree keypairIndex.val path (byteValues leaf.val))
   · rintro ⟨currentHashes, node, level⟩ climbed

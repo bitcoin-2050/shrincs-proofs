@@ -21,9 +21,9 @@ Each link leads to the line where the theorem is stated.
 | A hash cut into small numbers: the stops of the chains, the leaves to open | `indexes::base_2b`<br>[base_2b_spec](../ShrincsProofs/Rust/Base2b.lean#L198) | `shrincs_base_2b`<br>[body_base_2b](../c/proofs/VerifBase2b.v#L91) |
 | The 35 stops of WOTS-TW, checksum included | `indexes::wots_tw_message_to_indexes`<br>[wots_tw_message_to_indexes_spec](../ShrincsProofs/Rust/Checksums.lean#L305) | `shrincs_wots_tw_message_to_indexes`<br>[body_wots_tw_message_to_indexes](../c/proofs/VerifChecksums.v#L185) |
 | The 32 stops of WOTS+C, or a refusal if they do not add up to 240 | `indexes::wots_c_constant_sum_indexes`<br>[wots_c_constant_sum_indexes_spec](../ShrincsProofs/Rust/Checksums.lean#L194) | `shrincs_wots_c_constant_sum_indexes`<br>[body_wots_c_constant_sum_indexes](../c/proofs/VerifChecksums.v#L68) |
-| Every chain walked to its end | `chains::walk_public_chains`<br>[walk_public_chains_spec](../ShrincsProofs/Rust/Chains.lean#L907) | `shrincs_walk_chains`<br>[body_walk_chains](../c/proofs/VerifChainWalk.v#L365) |
-| The public key that a WOTS+C signature leads to | `wots::wots_c_public_key_from_signature`<br>[wots_c_public_key_from_signature_spec](../ShrincsProofs/Rust/WotsC.lean#L97) | `shrincs_wots_c_public_key_from_signature`<br>[body_wots_c_public_key_from_signature](../c/proofs/VerifWotsC.v#L79) |
-| The public key that a WOTS-TW signature leads to | `wots::wots_tw_public_key_from_signature`<br>[wots_tw_public_key_from_signature_spec](../ShrincsProofs/Rust/WotsTw.lean#L60) | `shrincs_wots_tw_public_key_in_tree`<br>[body_wots_tw_public_key_in_tree](../c/proofs/VerifWotsTw.v#L150) |
+| Every chain walked to its end | `chains::walk_public_chains`<br>[walk_public_chains_spec](../ShrincsProofs/Rust/Chains.lean#L925) | `shrincs_walk_chains`<br>[body_walk_chains](../c/proofs/VerifChainWalk.v#L365) |
+| The public key that a WOTS+C signature leads to | `wots::wots_c_public_key_from_signature`<br>[wots_c_public_key_from_signature_spec](../ShrincsProofs/Rust/WotsC.lean#L117) | `shrincs_wots_c_public_key_from_signature`<br>[body_wots_c_public_key_from_signature](../c/proofs/VerifWotsC.v#L79) |
+| The public key that a WOTS-TW signature leads to | `wots::wots_tw_public_key_from_signature`<br>[wots_tw_public_key_from_signature_spec](../ShrincsProofs/Rust/WotsTw.lean#L41) | `shrincs_wots_tw_public_key_in_tree`<br>[body_wots_tw_public_key_in_tree](../c/proofs/VerifWotsTw.v#L150) |
 
 ## Exactly what they say
 

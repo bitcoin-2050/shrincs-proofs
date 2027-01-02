@@ -11,7 +11,7 @@ import ShrincsProofs.Rust.WotsC
 open Aeneas Aeneas.Std Result
 open ShrincsProofs.Spec ShrincsProofs.Spec.Sha256 ShrincsProofs.Rust.Copies ShrincsProofs.Rust.Addresses
 open ShrincsProofs.Rust.TweakableHashes ShrincsProofs.Rust.ChainOrder ShrincsProofs.Rust.Chains
-open ShrincsProofs.Rust.HashValues ShrincsProofs.Rust.StatelessAddresses
+open ShrincsProofs.Rust.HashValues ShrincsProofs.Rust.StatelessAddresses ShrincsProofs.Rust.WholeKeys
 
 namespace ShrincsProofs.Rust.WotsTw
 
@@ -35,25 +35,6 @@ theorem walked_is_wotsTwChainIter (pkSeed value : List Nat) (layer treeAddress k
       = wotsTwChainIter value start stop pkSeed layer treeAddress keypairIndex chain := by
   simp only [walked, stepAddress_of_wots_tw, wotsTwChainIter]
 
-/-! ## The indexes of a message -/
-
-/-- An index of the message map never passes the end of its chain, the checksum included. -/
-theorem message_index_le (message : List Nat) (chain : Nat) : (wotsTwMessageToIndexes message).getD chain 0 ≤ 15 := by
-  have all_small : ∀ index ∈ wotsTwMessageToIndexes message, index < 2 ^ 4 := by
-    intro index member
-    rw [wotsTwMessageToIndexes, List.mem_append, List.mem_map] at member
-    rcases member with of_the_message | ⟨shiftIndex, _, of_the_checksum⟩
-    · exact base2b_lt _ _ _ index of_the_message
-    · rw [← of_the_checksum]
-      exact Nat.mod_lt _ (by norm_num)
-  rw [List.getD_eq_getElem?_getD]
-  cases read : (wotsTwMessageToIndexes message)[chain]? with
-  | none => simp
-  | some index =>
-    have := all_small index (List.mem_of_getElem? read)
-    simp only [Option.getD_some]
-    omega
-
 /-! ## The public key of a signature -/
 
 /-- **`wots_tw_public_key_from_signature` is `wots_tw_pubkey_from_sig` of the BIP.** -/
@@ -68,13 +49,27 @@ theorem wots_tw_public_key_from_signature_spec (hashes : tweakable.TweakableHash
       Seeded result.2 pkSeed ⦄ := by
   have chain_count : params.WOTS_TW_CHAIN_COUNT.val = 35 := by simp [params.WOTS_TW_CHAIN_COUNT]
   have last_index : params.WOTS_TW_CHAIN_LAST_INDEX.val = 15 := by simp [params.WOTS_TW_CHAIN_LAST_INDEX]
-  unfold wots.wots_tw_public_key_from_signature
+  rcases KeySteps.wots_tw_steps hashes chainValues message keyPair
+    with steps_are | ⟨key, after, given, ⟨same_state, _⟩, key_is⟩
+  swap
+  · rw [given, WP.spec_ok]
+    refine ⟨?_, seeded.1, by rw [same_state]; exact seeded.2⟩
+    rw [key_is, seeded.2]
+    refine (keyOfSignature_seeded pkSeed _ _ seeded.1 (by simp [wotsTwHashAddress, packAddress, bigEndian_length]) _ _ _
+      (fun chain inside => valueOf_length _ _ (by simpa [Array.to_slice] using inside))).trans ?_
+    rw [wotsTwPublicKeyFromSignature]
+    congr 2
+    apply List.map_congr_left
+    intro chain member
+    rw [values_are chain (List.mem_range.mp member), show 15 = chainLastIndex from rfl, walked_is_wotsTwChainIter]
+  rw [steps_are]
+  unfold KeySteps.twKeySteps
   apply WP.spec_bind (Checksums.wots_tw_message_to_indexes_spec message)
   intro starts starts_are
   change byteValues starts.val = wotsTwMessageToIndexes (byteValues message.val) at starts_are
   have start_low : ∀ chain, (byteValues starts.val).getD chain 0 ≤ 15 := fun chain => by
     rw [starts_are]
-    exact message_index_le _ chain
+    exact Checksums.message_index_le _ chain
   apply WP.spec_bind (WotsC.remaining_steps_spec starts params.WOTS_TW_CHAIN_LAST_INDEX
     (by rw [last_index]; exact start_low))
   intro stepCounts stepCounts_are
@@ -96,14 +91,9 @@ theorem wots_tw_public_key_from_signature_spec (hashes : tweakable.TweakableHash
     fun chain inside => by
       simp only [stepsOf, walk_is, to_slice_values]
       exact stepCounts_are chain (by simpa using inside)
-  have one_key : OneKey walk keyAddress 35 := by
-    refine ⟨by simp [walk_is, Array.to_slice], ?_, by simp [walk_is, Array.to_slice],
-      by simp [walk_is, Array.to_slice], by omega, fun chain inside => ?_⟩
-    · simp only [walk_is, chain_count]
-      omega
-    · have := start_low chain
-      rw [starts_read, steps_read chain inside]
-      omega
+  have one_key : OneKey walk keyAddress 35 :=
+    WotsC.one_key_of_starts keyAddress params.WOTS_TW_CHAIN_COUNT (by simp) (by rw [chain_count]; simp) start_low
+      stepCounts_are
   apply WP.spec_bind (walk_public_chains_spec (CAPACITY := 35#usize) walk keyAddress 35 one_key pkSeed
     (Array.to_slice chainValues) (by simp [Array.to_slice]) (by simp) hashes seeded)
   rintro ⟨hashes1, tips⟩ ⟨seeded1, tips_length, tips_are⟩

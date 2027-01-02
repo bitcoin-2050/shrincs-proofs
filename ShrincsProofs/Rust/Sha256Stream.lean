@@ -5,8 +5,7 @@ The incremental SHA-256 of the Rust crate (`src/sha256_stream.rs`, with the port
 `src/engine.rs`), as Aeneas translated it. A stream that has absorbed a message holds the hash value of its
 whole blocks and the bytes after them; `update` keeps it so, whatever the cuts of the message.
 -/
-import ShrincsProofs.Rust.Copies
-import ShrincsProofs.Rust.Sha256
+import ShrincsProofs.Rust.Engine
 
 open Aeneas Aeneas.Std Result
 open ShrincsProofs.Spec ShrincsProofs.Spec.Sha256 ShrincsProofs.Rust.Copies ShrincsProofs.Rust.Sha256
@@ -14,8 +13,6 @@ open ShrincsProofs.Spec ShrincsProofs.Spec.Sha256 ShrincsProofs.Rust.Copies Shri
 namespace ShrincsProofs.Rust.Sha256Stream
 
 open bitcoin2050_shrincs
-
-theorem block_size : params.SHA256_BLOCK_SIZE_BYTES.val = 64 := by simp [params.SHA256_BLOCK_SIZE_BYTES]
 
 /-! ## The pending block -/
 
@@ -75,76 +72,6 @@ theorem fill_pending_spec (stream : sha256_stream.Sha256Stream) (data : Slice St
     List.take_of_length_le (by rw [List.length_append]; omega), source_is, ← copied_value]
   congr 2; omega
 
-/-! ## Whole blocks -/
-
-/-- The first 64 bytes of a list, compressed; then the rest. -/
-theorem hashBlocks_step (start : HashWords) (bytes : List Nat) (enough : 64 ≤ bytes.length) :
-    hashBlocks start bytes = hashBlocks (compress start (blockWords (bytes.take 64))) (bytes.drop 64) := by
-  have length : (bytes.take 64).length = 64 := by rw [List.length_take]; omega
-  conv_lhs => rw [← List.take_append_drop 64 bytes]
-  rw [hashBlocks_append start _ _ (by omega), hashBlocks_block start _ length]
-
-/-- A block of `data`, read as an array. -/
-theorem block_at_spec (range : Slice Std.U8) (length : range.length = 64) :
-    core.array.TryFromSharedArraySlice.try_from 64#usize range ⦃ result =>
-      ∃ block : Array Std.U8 64#usize, result = core.result.Result.Ok block ∧ block.val = range.val ⦄ := by
-  have lengths : range.len = 64#usize := by
-    apply UScalar.eq_of_val_eq
-    simpa [Slice.len_val] using length
-  simp only [core.array.TryFromSharedArraySlice.try_from, lengths, ↓reduceDIte, WP.spec_ok]
-  exact ⟨_, rfl, by simp⟩
-
-/-- What the loop over whole blocks keeps true. -/
-def BlocksInvariant (data : Slice Std.U8) (first : Std.Usize) (start : Array Std.U32 8#usize)
-    (current : engine.HashEngine × Array Std.U32 8#usize × Std.Usize) : Prop :=
-  let (_, state, position) := current
-  first.val ≤ position.val ∧ position.val ≤ data.length ∧ (position.val - first.val) % 64 = 0 ∧
-  hashBlocks (hashWordsOf state) ((byteValues data.val).drop position.val)
-    = hashBlocks (hashWordsOf start) ((byteValues data.val).drop first.val)
-
-theorem whole_blocks_spec (hashing : engine.HashEngine) (state : Array Std.U32 8#usize) (data : Slice Std.U8)
-    (position : Std.Usize) (inside : position.val ≤ data.length) :
-    engine.HashEngine.compress_whole_blocks hashing state data position ⦃ result =>
-      result.1.val = position.val + 64 * ((data.length - position.val) / 64) ∧
-      hashWordsOf result.2.2 = hashBlocks (hashWordsOf state) ((byteValues data.val).drop position.val) ⦄ := by
-  have size := block_size
-  have data_length : (byteValues data.val).length = data.length := byteValues_length data.val
-  unfold engine.HashEngine.compress_whole_blocks engine.HashEngine.compress_whole_blocks_portable
-    engine.HashEngine.compress_whole_blocks_portable_loop
-  apply loop.spec_decr_nat (fun current => data.length - current.2.2.val) (BlocksInvariant data position state)
-  · rintro ⟨engineNow, stateNow, positionNow⟩ ⟨after_first, before_end, aligned, holds⟩
-    unfold engine.HashEngine.compress_whole_blocks_portable_loop.body
-    simp only at *
-    step as ⟨ remaining, remaining_is ⟩
-    have remaining_value : remaining.val = data.length - positionNow.val := by scalar_tac
-    split
-    · rename_i whole_block
-      have enough : 64 ≤ data.length - positionNow.val := by scalar_tac
-      step as ⟨ blockEnd, blockEnd_is ⟩
-      apply WP.spec_bind (read_range data positionNow blockEnd (by omega) (by omega))
-      rintro range ⟨range_length, range_is⟩
-      apply WP.spec_bind (block_at_spec range (by omega))
-      rintro _ ⟨block, rfl, block_is⟩
-      simp only
-      apply WP.spec_bind (compress_block_spec stateNow block)
-      intro stateNext stateNext_is
-      simp only [engine.HashEngine.count, lift, bind_ok, WP.spec_ok, BlocksInvariant]
-      have block_bytes : blockEnd.val - positionNow.val = 64 := by omega
-      refine ⟨⟨by omega, by omega, by omega, ?_⟩, by omega⟩
-      have next_values : List.map (fun byte : Std.U8 => byte.val) block.val
-          = ((byteValues data.val).drop positionNow.val).take 64 := by
-        rw [block_is, ← block_bytes, ← range_is]; rfl
-      rw [stateNext_is, next_values, ← holds,
-        hashBlocks_step _ ((byteValues data.val).drop positionNow.val) (by rw [List.length_drop]; omega),
-        List.drop_drop]
-      congr 2; omega
-    · rename_i no_block
-      have short : data.length - positionNow.val < 64 := by scalar_tac
-      simp only [WP.spec_ok]
-      refine ⟨by omega, ?_⟩
-      rw [← holds, hashBlocks_short _ _ (by rw [List.length_drop]; omega)]
-  · exact ⟨le_refl _, inside, by simp, rfl⟩
-
 /-! ## A stream and the message it has absorbed -/
 
 /-- The stream has absorbed `message`: its state is the hash value after the whole blocks, the bytes after them
@@ -177,16 +104,27 @@ theorem hashBlocks_completed (start : HashWords) (message more : List Nat)
   conv_lhs => rw [← List.take_append_drop (64 * (message.length / 64)) message, List.append_assoc]
   rw [hashBlocks_append start _ _ whole, hashBlocks_whole_part, hashBlocks_block _ _ block]
 
+/-- The same for a stream that started from the hash value `start`, with `before` bytes already counted. -/
+def AbsorbedFrom (start : HashWords) (before : Nat) (stream : sha256_stream.Sha256Stream) (message : List Nat) : Prop :=
+  hashWordsOf stream.state = hashBlocks start message ∧
+  stream.pending_len_bytes.val = message.length % 64 ∧
+  (byteValues stream.pending.val).take (message.length % 64) = message.drop (64 * (message.length / 64)) ∧
+  stream.absorbed_len_bytes.val = (before + message.length) % 2 ^ 64
+
+theorem absorbed_is_from {stream : sha256_stream.Sha256Stream} {message : List Nat} :
+    Absorbed stream message ↔ AbsorbedFrom initialHash 0 stream message := by
+  rw [Absorbed, AbsorbedFrom, Nat.zero_add]
+
 /-- After the whole blocks, what is left of `data` waits. -/
-theorem last_fill_spec (whole : List Nat) (aligned : whole.length % 64 = 0)
+theorem last_fill_spec (start : HashWords) (before : Nat) (whole : List Nat) (aligned : whole.length % 64 = 0)
     (stream : sha256_stream.Sha256Stream) (data : Slice Std.U8) (first position : Std.Usize)
     (empty : stream.pending_len_bytes.val = 0) (inside : first.val ≤ data.length)
     (position_is : position.val = first.val + 64 * ((data.length - first.val) / 64))
     (state_is : hashWordsOf stream.state
-      = hashBlocks (hashBlocks initialHash whole) ((byteValues data.val).drop first.val))
-    (counted : stream.absorbed_len_bytes.val = (whole.length + (data.length - first.val)) % 2 ^ 64) :
+      = hashBlocks (hashBlocks start whole) ((byteValues data.val).drop first.val))
+    (counted : stream.absorbed_len_bytes.val = (before + (whole.length + (data.length - first.val))) % 2 ^ 64) :
     sha256_stream.Sha256Stream.fill_pending stream data position ⦃ result =>
-      Absorbed result.2 (whole ++ (byteValues data.val).drop first.val) ⦄ := by
+      AbsorbedFrom start before result.2 (whole ++ (byteValues data.val).drop first.val) ⦄ := by
   have data_length : (byteValues data.val).length = data.length := byteValues_length data.val
   apply WP.spec_mono (fill_pending_spec stream data position (by omega) (by omega))
   rintro ⟨after, filled⟩ ⟨_, same_state, same_count, waiting, pending⟩
@@ -200,7 +138,7 @@ theorem last_fill_spec (whole : List Nat) (aligned : whole.length % 64 = 0)
   have waiting_now : filled.pending_len_bytes.val
       = (whole ++ (byteValues data.val).drop first.val).length % 64 := by rw [total]; omega
   refine ⟨?_, waiting_now, ?_, ?_⟩
-  · rw [same_state, state_is, hashBlocks_append initialHash _ _ aligned]
+  · rw [same_state, state_is, hashBlocks_append start _ _ aligned]
   · have blocks_end : 64 * ((whole ++ (byteValues data.val).drop first.val).length / 64)
         = whole.length + 64 * ((data.length - first.val) / 64) := by rw [total]; omega
     rw [← waiting_now, pending, blocks_end, List.drop_length_add_append, List.drop_drop, ← position_is,
@@ -212,16 +150,17 @@ theorem count_bytes (absorbed : Std.U64) (length : Std.Usize) :
       = (absorbed.val + length.val) % 2 ^ 64 := by
   simp [core.num.U64.wrapping_add_val_eq, UScalar.cast_val_eq, U64.size, U64.numBits]
 
-/-- **`update` appends its bytes to the message absorbed**, for every message and every slice. -/
-theorem update_spec (stream : sha256_stream.Sha256Stream) (hashing : engine.HashEngine) (data : Slice Std.U8)
-    (message : List Nat) (absorbed : Absorbed stream message) :
+/-- `update` appends its bytes to the message absorbed, from whatever hash value the stream started. -/
+theorem update_from_spec (start : HashWords) (before : Nat) (stream : sha256_stream.Sha256Stream)
+    (hashing : engine.HashEngine) (data : Slice Std.U8)
+    (message : List Nat) (absorbed : AbsorbedFrom start before stream message) :
     sha256_stream.Sha256Stream.update stream hashing data ⦃ result =>
-      Absorbed result.1 (message ++ byteValues data.val) ⦄ := by
+      AbsorbedFrom start before result.1 (message ++ byteValues data.val) ⦄ := by
   have size := block_size
   have data_length : (byteValues data.val).length = data.length := byteValues_length data.val
   have length_value : (Slice.len data).val = data.length := by simp
   have counted : (core.num.U64.wrapping_add stream.absorbed_len_bytes
-      (UScalar.cast .U64 (Slice.len data))).val = (message.length + data.length) % 2 ^ 64 := by
+      (UScalar.cast .U64 (Slice.len data))).val = (before + (message.length + data.length)) % 2 ^ 64 := by
     rw [count_bytes, absorbed.2.2.2, length_value]; omega
   obtain ⟨state_is, waiting, pending, _⟩ := absorbed
   unfold sha256_stream.Sha256Stream.update
@@ -251,7 +190,7 @@ theorem update_spec (stream : sha256_stream.Sha256Stream) (hashing : engine.Hash
         rw [total]; omega
       simp only [WP.spec_ok]
       refine ⟨?_, waiting_now.symm, ?_, ?_⟩
-      · rw [filled_state, state_is, hashBlocks_waiting initialHash _ _ (by omega)]
+      · rw [filled_state, state_is, hashBlocks_waiting start _ _ (by omega)]
       · have blocks_end : 64 * ((message ++ byteValues data.val).length / 64)
             = 64 * (message.length / 64) := by rw [total]; omega
         rw [waiting_now, filled_pending, blocks_end, List.drop_append_of_le_length (by omega),
@@ -269,14 +208,12 @@ theorem update_spec (stream : sha256_stream.Sha256Stream) (hashing : engine.Hash
           = message.drop (64 * (message.length / 64)) ++ (byteValues data.val).take position.val := by
         rw [position_is, ← filled_pending, full_block,
           List.take_of_length_le (by rw [byteValues_length]; simp)]
-      simp only [engine.HashEngine.compress_block, engine.HashEngine.count, lift, bind_ok]
       apply WP.spec_bind (Pₘ := fun result =>
-        hashWordsOf result.2 = hashBlocks initialHash (message ++ (byteValues data.val).take position.val))
-      · apply WP.spec_bind (compress_block_spec filled.state filled.pending)
-        intro stateNext stateNext_is
-        simp only [WP.spec_ok]
-        rw [stateNext_is, hashBlocks_completed initialHash _ _ (by omega), ← block_bytes, filled_state, state_is]
-        rfl
+        hashWordsOf result.2 = hashBlocks start (message ++ (byteValues data.val).take position.val))
+      · apply WP.spec_mono (TweakableHashes.compress_block_of_engine hashing filled.state filled.pending)
+        rintro ⟨_, stateNext⟩ stateNext_is
+        dsimp only at stateNext_is ⊢
+        rw [stateNext_is, hashBlocks_completed start _ _ (by omega), ← block_bytes, filled_state, state_is]
       · rintro ⟨hashingNext, stateNext⟩ stateNext_is
         simp only at stateNext_is ⊢
         apply WP.spec_bind (whole_blocks_spec hashingNext stateNext data position position_inside)
@@ -285,10 +222,10 @@ theorem update_spec (stream : sha256_stream.Sha256Stream) (hashing : engine.Hash
         have aligned : (message ++ (byteValues data.val).take position.val).length % 64 = 0 := by
           rw [List.length_append, head_length]; omega
         have counted_now : filled.absorbed_len_bytes.val
-            = ((message ++ (byteValues data.val).take position.val).length + (data.length - position.val))
+            = (before + ((message ++ (byteValues data.val).take position.val).length + (data.length - position.val)))
               % 2 ^ 64 := by
           rw [filled_count, counted, List.length_append, head_length]; congr 1; omega
-        apply WP.spec_bind (last_fill_spec _ aligned
+        apply WP.spec_bind (last_fill_spec start before _ aligned
           { filled with state := stateAfter, pending_len_bytes := 0#usize } data position positionAfter rfl
           position_inside positionAfter_is (by dsimp only; rw [stateAfter_is, stateNext_is]) counted_now)
         rintro ⟨_, result⟩ result_is
@@ -302,7 +239,7 @@ theorem update_spec (stream : sha256_stream.Sha256Stream) (hashing : engine.Hash
     apply WP.spec_bind (whole_blocks_spec hashing stream.state data 0#usize (by simp))
     rintro ⟨positionAfter, hashingAfter, stateAfter⟩ ⟨positionAfter_is, stateAfter_is⟩
     simp only at positionAfter_is stateAfter_is ⊢
-    apply WP.spec_bind (last_fill_spec message aligned
+    apply WP.spec_bind (last_fill_spec start before message aligned
       { stream with
         state := stateAfter
         absorbed_len_bytes := core.num.U64.wrapping_add stream.absorbed_len_bytes
@@ -313,6 +250,14 @@ theorem update_spec (stream : sha256_stream.Sha256Stream) (hashing : engine.Hash
     change WP.spec (ok (result, hashingAfter)) _
     simp only [WP.spec_ok]
     exact result_is
+
+/-- **`update` appends its bytes to the message absorbed**, for every message and every slice. -/
+theorem update_spec (stream : sha256_stream.Sha256Stream) (hashing : engine.HashEngine) (data : Slice Std.U8)
+    (message : List Nat) (absorbed : Absorbed stream message) :
+    sha256_stream.Sha256Stream.update stream hashing data ⦃ result =>
+      Absorbed result.1 (message ++ byteValues data.val) ⦄ :=
+  WP.spec_mono (update_from_spec initialHash 0 stream hashing data message (absorbed_is_from.mp absorbed))
+    fun _ after => absorbed_is_from.mpr after
 
 /-! ## The first message absorbed -/
 
@@ -406,13 +351,6 @@ def DigestInvariant (state : Array Std.U32 8#usize) (current : Array Std.U8 32#u
   byteValues digest.val = (state.val.take word.val).flatMap (fun value => bigEndian 4 value.val)
     ++ List.replicate (32 - 4 * word.val) 0
 
-theorem bytes_of_words_length (words : List Std.U32) :
-    (words.flatMap fun value => bigEndian 4 value.val).length = 4 * words.length := by
-  induction words with
-  | nil => rfl
-  | cons word rest inductive_step =>
-    rw [List.flatMap_cons, List.length_append, bigEndian_length, inductive_step, List.length_cons]; omega
-
 theorem state_to_digest_spec (state : Array Std.U32 8#usize) :
     sha256_stream.state_to_digest state ⦃ digest =>
       byteValues digest.val = digestBytes (hashWordsOf state) ⦄ := by
@@ -466,13 +404,16 @@ theorem state_to_digest_spec (state : Array Std.U32 8#usize) :
   · refine ⟨by simp, ?_⟩
     simp [byteValues, Array.repeat]
 
-/-- **`finalize` gives the SHA-256 of the message absorbed**, below the length FIPS 180-4 allows. -/
-theorem finalize_spec (stream : sha256_stream.Sha256Stream) (hashing : engine.HashEngine) (message : List Nat)
-    (absorbed : Absorbed stream message) (allowed : message.length < 2 ^ 61) :
+/-- `finalize` pads what was absorbed since the hash value `start`, and counts the whole blocks that came before it. -/
+theorem finalize_from_spec (start : HashWords) (before : Nat) (whole : before % 64 = 0)
+    (stream : sha256_stream.Sha256Stream) (hashing : engine.HashEngine) (message : List Nat)
+    (absorbed : AbsorbedFrom start before stream message) (allowed : before + message.length < 2 ^ 61) :
     sha256_stream.Sha256Stream.finalize stream hashing ⦃ result =>
-      byteValues result.1.val = sha256 message ⦄ := by
+      byteValues result.1.val = digestBytes (hashBlocks start (message ++ ([0x80]
+        ++ List.replicate ((119 - (before + message.length) % 64) % 64) 0 ++ bigEndian 8
+          (8 * (before + message.length))))) ⦄ := by
   have bits_value : (core.num.U64.wrapping_mul stream.absorbed_len_bytes sha256_stream.BITS_PER_BYTE).val
-      = 8 * message.length := by
+      = 8 * (before + message.length) := by
     have eight : sha256_stream.BITS_PER_BYTE.val = 8 := by simp [sha256_stream.BITS_PER_BYTE]
     rw [core.num.U64.wrapping_mul_val_eq, absorbed.2.2.2, eight]
     have modulus : UScalar.size .U64 = 2 ^ 64 := by simp [U64.size, U64.numBits]
@@ -485,17 +426,29 @@ theorem finalize_spec (stream : sha256_stream.Sha256Stream) (hashing : engine.Ha
   rintro ⟨paddingBytes, paddingLength⟩ ⟨paddingLength_low, padding_is⟩
   apply WP.spec_bind (read_prefix paddingBytes paddingLength (by simpa using paddingLength_low))
   intro range range_is
-  have padded : message ++ byteValues range.val = pad message := by
+  have padded : message ++ byteValues range.val = message ++ ([0x80]
+      ++ List.replicate ((119 - (before + message.length) % 64) % 64) 0 ++ bigEndian 8 (8 * (before + message.length)))
+        := by
     dsimp only at padding_is
-    rw [range_is, padding_is, bits_value, waiting, pad, zeroCount]
-    simp only [List.append_assoc]
-  apply WP.spec_bind (update_spec stream hashing range message absorbed)
+    have same_rest : message.length % 64 = (before + message.length) % 64 := by omega
+    rw [range_is, padding_is, bits_value, waiting, same_rest, zeroCount]
+  apply WP.spec_bind (update_from_spec start before stream hashing range message absorbed)
   rintro ⟨finished, hashingAfter⟩ finished_is
   dsimp only at finished_is
   rw [padded] at finished_is
   apply WP.spec_bind (state_to_digest_spec finished.state)
   intro digest digest_is
   simp only [WP.spec_ok]
-  rw [digest_is, finished_is.1, sha256]
+  rw [digest_is, finished_is.1]
+
+/-- **`finalize` gives the SHA-256 of the message absorbed**, below the length FIPS 180-4 allows. -/
+theorem finalize_spec (stream : sha256_stream.Sha256Stream) (hashing : engine.HashEngine) (message : List Nat)
+    (absorbed : Absorbed stream message) (allowed : message.length < 2 ^ 61) :
+    sha256_stream.Sha256Stream.finalize stream hashing ⦃ result =>
+      byteValues result.1.val = sha256 message ⦄ := by
+  refine WP.spec_mono (finalize_from_spec initialHash 0 rfl stream hashing message (absorbed_is_from.mp absorbed)
+    (by omega)) fun result digest_is => ?_
+  rw [digest_is, sha256, pad, Nat.zero_add]
+  simp only [List.append_assoc]
 
 end ShrincsProofs.Rust.Sha256Stream

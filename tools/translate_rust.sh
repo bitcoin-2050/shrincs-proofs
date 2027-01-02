@@ -3,7 +3,8 @@
 #
 # Translates the proved functions of the Rust crate to Lean, with Charon and Aeneas, and writes the
 # SHA-256 digests of the sources that were read. The proofs of ShrincsProofs/Rust speak of this
-# translation and of nothing else.
+# translation and of nothing else. It is that of the default build, whose only engine is the portable one. In the folder
+# where the checker puts the proofs of another build, rust/build.sh says what is different.
 #
 # Usage: translate_rust.sh <folder of the crate> <folder of Aeneas> <build folder> [<output folder>]
 #   The output folder is ShrincsProofs/Rust/Extracted by default; check_proofs.py gives another one to
@@ -64,19 +65,47 @@ translated_sources=(src/address.rs src/chains.rs src/engine.rs src/hash_values.r
     src/params.rs src/sha256_portable.rs src/sha256_stream.rs src/signature.rs src/trees.rs src/tweakable.rs
     src/verify.rs src/wots.rs)
 
+cargo_options=()
+aeneas_options=()
+added_functions=()
+added_sources=()
+left_out_function=
+if [ -f "$proofs_folder/rust/build.sh" ]; then
+    # shellcheck source=/dev/null # one for each build
+    . "$proofs_folder/rust/build.sh"
+fi
+translated_sources+=(${added_sources[@]+"${added_sources[@]}"})
+
 start_from_options=()
-for function_name in "${translated_functions[@]}"; do
-    start_from_options+=(--start-from "bitcoin2050_shrincs::$function_name")
+functions_read=()
+for function_name in "${translated_functions[@]}" ${added_functions[@]+"${added_functions[@]}"}; do
+    if [ "$function_name" != "$left_out_function" ]; then
+        start_from_options+=(--start-from "bitcoin2050_shrincs::$function_name")
+        functions_read+=("$function_name")
+    fi
 done
 
 cd "$crate_folder"
 intermediate_file=$build_folder/crate.llbc
 CARGO_TARGET_DIR=$build_folder/target RUSTUP_TOOLCHAIN=nightly-2026-11-25 \
     "${cargo_runner[@]}" "$aeneas_folder/charon" cargo --preset=aeneas "${start_from_options[@]}" \
-    --dest-file "$intermediate_file" -- --lib
+    --dest-file "$intermediate_file" -- --lib ${cargo_options[@]+"${cargo_options[@]}"}
+# In a folder of its own: nothing of an earlier translation is taken for this one.
+written_folder=$build_folder/written
+rm -rf "$written_folder"
+mkdir "$written_folder"
 "$aeneas_folder/aeneas" -backend lean -namespace bitcoin2050_shrincs -use-lean-modules false \
-    -no-progress-bar -warnings-as-errors -dest "$build_folder" "$intermediate_file"
+    -no-progress-bar -warnings-as-errors ${aeneas_options[@]+"${aeneas_options[@]}"} -dest "$written_folder" \
+    "$intermediate_file"
 
-cp "$build_folder/Crate.lean" "$output_folder/Crate.lean"
+# A translation in several files names each of them as if they were in a folder of their own. The templates of what is
+# left to define are not copied: the definitions are in the files that take their place.
+for written_file in "$written_folder"/*.lean; do
+    case $written_file in
+        *_Template.lean) ;;
+        *) sed 's/^import Crate\./import ShrincsProofs.Rust.Extracted./' "$written_file" \
+            >"$output_folder/$(basename "$written_file")" ;;
+    esac
+done
 shasum -a 256 "${translated_sources[@]}" >"$proofs_folder/rust/translated-sources.sha256"
-echo "translated: ${translated_functions[*]} from ${translated_sources[*]}"
+echo "translated: ${functions_read[*]} from ${translated_sources[*]}"

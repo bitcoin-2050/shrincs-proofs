@@ -1,0 +1,66 @@
+{
+  "rust": {
+    "over_engine": "x86-sha-ni",
+    "translated_files": [
+      "Funs.lean",
+      "Types.lean"
+    ],
+    "modules": [
+      "ShrincsProofs.Spec.Instructions.X86Lemmas",
+      "ShrincsProofs.Rust.X86Lanes",
+      "ShrincsProofs.Rust.X86Hashes",
+      "ShrincsProofs.Spec.Instructions.Avx2Lemmas",
+      "ShrincsProofs.Rust.Avx2Rounds",
+      "ShrincsProofs.Rust.Avx2Blocks",
+      "ShrincsProofs.Rust.Avx2Keys",
+      "ShrincsProofs.Rust.Avx2Fors",
+      "ShrincsProofs.Rust.HashedTogether",
+      "ShrincsProofs.Rust.Engine",
+      "ShrincsProofs.Rust.EngineCounts",
+      "ShrincsProofs.Rust.EngineKeys",
+      "ShrincsProofs.Rust.VerifyEvery"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "theorems": [
+      {
+        "function": "sha256_x86_lanes::X86ShaNiLanes::compress_lanes, in this build",
+        "source": "src/sha256_x86_lanes.rs",
+        "theorem": "ShrincsProofs.Rust.X86Lanes.compress_lanes_spec"
+      },
+      {
+        "function": "avx2_hashes::after_blocks",
+        "source": "src/avx2_hashes.rs",
+        "theorem": "ShrincsProofs.Rust.Avx2Rounds.after_blocks_spec"
+      },
+      {
+        "function": "instruction_lanes::sha_or_avx2::X86Lanes::run_whole, on blocks",
+        "source": "src/instruction_lanes.rs",
+        "theorem": "ShrincsProofs.Rust.TweakableHashes.run_whole_spec"
+      },
+      {
+        "function": "tweakable::TweakableHash::hash_blocks, built with x86-avx2",
+        "source": "src/tweakable.rs",
+        "theorem": "ShrincsProofs.Rust.TweakableHashes.hash_blocks_spec"
+      },
+      {
+        "function": "tweakable::TweakableHash::whole_key_from_signature",
+        "source": "src/whole_constructions.rs",
+        "theorem": "ShrincsProofs.Rust.Avx2Keys.whole_key_gives"
+      },
+      {
+        "function": "tweakable::TweakableHash::whole_fors_key_from_signature",
+        "source": "src/whole_constructions.rs",
+        "theorem": "ShrincsProofs.Rust.Avx2Fors.whole_fors_key_gives"
+      },
+      {
+        "function": "verify::verify_with_engine, built with x86-avx2",
+        "source": "src/verify.rs",
+        "theorem": "ShrincsProofs.Rust.VerifyEvery.verify_signature_spec"
+      }
+    ]
+  }
+}

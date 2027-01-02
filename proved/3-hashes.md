@@ -19,15 +19,15 @@ Each link leads to the line where the theorem is stated.
 | What it computes | Rust | C |
 | --- | --- | --- |
 | **The hashes** | | |
-| The state after the first block, kept for the whole key | `tweakable::TweakableHash::new`<br>[new_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L452) | `shrincs_tweakable_init`<br>[body_tweakable_init](../c/proofs/VerifTweakable.v#L429) |
-| H, a parent from its two children | `tweakable::TweakableHash::node_hash`<br>[node_hash_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L499) | `shrincs_node_hash`<br>[body_node_hash](../c/proofs/VerifTweakable.v#L495) |
-| H_grind, the hash of a digest and a counter | `tweakable::TweakableHash::grind_hash`<br>[grind_hash_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L518) | `shrincs_grind_hash`<br>[body_grind_hash](../c/proofs/VerifTweakable.v#L522) |
-| T, many values turned into one | `tweakable::TweakableHash::compress_values`<br>[compress_values_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L539) | `shrincs_compress_values`<br>[body_compress_values](../c/proofs/VerifTweakable.v#L556) |
+| The state after the first block, kept for the whole key | `tweakable::TweakableHash::new`<br>[new_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L377) | `shrincs_tweakable_init`<br>[body_tweakable_init](../c/proofs/VerifTweakable.v#L429) |
+| H, a parent from its two children | `tweakable::TweakableHash::node_hash`<br>[node_hash_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L409) | `shrincs_node_hash`<br>[body_node_hash](../c/proofs/VerifTweakable.v#L495) |
+| H_grind, the hash of a digest and a counter | `tweakable::TweakableHash::grind_hash`<br>[grind_hash_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L428) | `shrincs_grind_hash`<br>[body_grind_hash](../c/proofs/VerifTweakable.v#L522) |
+| T, many values turned into one | `tweakable::TweakableHash::compress_values`<br>[compress_values_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L449) | `shrincs_compress_values`<br>[body_compress_values](../c/proofs/VerifTweakable.v#L556) |
 | **F, one step of a chain** | | |
-| The block to hash for one step | `tweakable::f_block`<br>[f_block_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L313) | `shrincs_f_block`<br>[body_f_block](../c/proofs/VerifTweakable.v#L198) |
-| The same block, for another step | `tweakable::set_chain_step`<br>[set_chain_step_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L739) | `shrincs_set_chain_step`<br>[body_set_chain_step](../c/proofs/VerifTweakable.v#L262) |
-| Several blocks hashed, each from the state of the key | `tweakable::TweakableHash::hash_blocks`<br>[hash_blocks_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L721) | `shrincs_hash_blocks`<br>[body_hash_blocks](../c/proofs/VerifTweakable.v#L483) |
-| The 16 bytes that a step gives | `tweakable::chain_value`<br>[chain_value_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L780) | `shrincs_chain_value`<br>[body_chain_value](../c/proofs/VerifTweakable.v#L300) |
+| The block to hash for one step | `tweakable::f_block`<br>[f_block_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L249) | `shrincs_f_block`<br>[body_f_block](../c/proofs/VerifTweakable.v#L198) |
+| The same block, for another step | `tweakable::set_chain_step`<br>[set_chain_step_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L508) | `shrincs_set_chain_step`<br>[body_set_chain_step](../c/proofs/VerifTweakable.v#L262) |
+| Several blocks hashed, each from the state of the key | `tweakable::TweakableHash::hash_blocks`<br>[hash_blocks_spec](../ShrincsProofs/Rust/HashedTogether.lean#L16) | `shrincs_hash_blocks`<br>[body_hash_blocks](../c/proofs/VerifTweakable.v#L483) |
+| The 16 bytes that a step gives | `tweakable::chain_value`<br>[chain_value_spec](../ShrincsProofs/Rust/TweakableHashes.lean#L549) | `shrincs_chain_value`<br>[body_chain_value](../c/proofs/VerifTweakable.v#L300) |
 | **Reading values of 16 bytes** | | |
 | The value at a place in the bytes | `hash_values::hash_value_at`<br>[hash_value_at_spec](../ShrincsProofs/Rust/HashValues.lean#L69) | |
 | The first values of the bytes | `hash_values::hash_values`<br>[hash_values_spec](../ShrincsProofs/Rust/HashValues.lean#L87) | |

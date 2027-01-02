@@ -9,7 +9,8 @@ the same name: a statement made weaker, a definition or a specification changed.
 proofs that Git does not follow, because nobody else would have it. The Lean proofs are replayed a second time by
 `leanchecker --fresh`, from the modules that no other imports: it checks every declaration under them, Mathlib and
 Aeneas included, so that no downloaded compiled file is believed. With --aeneas, it also translates the Rust again and
-refuses a difference.
+refuses a difference. With --engine, it does the same for the crate built with an engine on the instructions of a
+processor, whose folder is in engines/.
 
 The Rust is proved against a specification in Lean, the C against one in Rocq. That they are the same function is
 proved on both sides of one file, c/import/specification.txt, the Lean text as Rocq reads it: --crate exports it
@@ -46,7 +47,20 @@ ROCQ_LIBRARY = "ShrincsProofsC"
 ROCQ_TRANSLATION_LIBRARY = "ShrincsC"
 # Where Rocq finds the translation of the C and its proofs, from the folder that holds both.
 C_LIBRARY_OPTIONS = ("-Q", "translation", ROCQ_TRANSLATION_LIBRARY, "-Q", "proofs", ROCQ_LIBRARY)
-RUST_TRANSLATION_FILES = ("Crate.lean",)
+# Where the proofs read the translation of the crate, and the files written by hand that it leaves to define.
+RUST_TRANSLATION_FOLDER = "ShrincsProofs/Rust/Extracted"
+# The crate has a build for each engine on the instructions of a processor. Its folder here has the same form as this
+# repository, and holds only what differs: its files go over those of the default build.
+ENGINES_FOLDER = "engines"
+# In the list of an engine: the other one that its feature turns on too. The proofs of both are read in the same build.
+ENGINE_UNDER = "over_engine"
+# What a build takes from this repository before the files of its engine.
+SHARED_BY_THE_BUILDS = ("ShrincsProofs", "tools", "lakefile.toml", "lake-manifest.json", "lean-toolchain")
+# In the folder of an engine: what a processor answered to its instructions, and what compares it with their definitions.
+INSTRUCTIONS_CHECKER = "instructions/CheckInstructions.lean"
+ANSWERS_OF_PROCESSORS = "instructions/answers-*.txt"
+# What the builds with an engine share of the definitions that Aeneas leaves to write: they are read, not printed.
+STANDARD_LIBRARY_MODULE = "ShrincsProofs.Rust.StandardLibrary"
 # The Lean specification that Rocq reads: the module that holds it, its last function, the text of its export.
 EXPORTED_MODULE = "ShrincsProofs.Export.Specification"
 EXPORTED_FUNCTION = "ShrincsProofs.Export.shrincsVerify"
@@ -54,12 +68,17 @@ EXPORTED_TEXT = "c/import/specification.txt"
 # How the names of the modules of c/import start: they are in no library.
 IMPORT_FOLDER_MODULES = ("ImportSpecification", "Same")
 # What each section of theorems.json is proved in, and how a statement printed there names the modules it speaks of.
-PROVERS = {"rust": "lean", "equality_in_lean": "lean", "c": "rocq", "equality_in_rocq": "rocq"}
+PROVERS = {"rust": "lean", "equality_in_lean": "lean", "c": "rocq", "steps_of_compcert": "rocq",
+           "equality_in_rocq": "rocq"}
 MODULES_NAMED = {"lean": r"^  \S+: (ShrincsProofs\.(?:Spec|Export)\.\S+)$",
-                 "rocq": r"\b((?:Specification|Program|ImportSpecification|SameNumbers)\w*)\."}
+                 # The name of the theorem itself, at the start of its line, says nothing of what it speaks of.
+                 "rocq": r"(?<!^)\b((?:Specification|Program|Ends|CompCert|ImportSpecification|SameNumbers)\w*)\."}
 # The signer passes structures by value: clightgen refuses the file without the second option. No function
 # proved here does it.
 CLIGHTGEN_OPTIONS = ("-normalize", "-fstruct-passing")
+
+# Where Lake keeps the packages that the proofs use, compiled.
+LEAN_PACKAGES = Path(".lake") / "packages"
 
 # Where the C library keeps its files, and how one of them includes another.
 LIBRARY_FOLDERS = ("src", "include")
@@ -120,6 +139,7 @@ def files_of_the_proofs(proofs_folder):
     files += (proofs_folder / "c" / "units").glob("*.c")
     files += proofs_folder.glob("*/translated-sources.sha256")
     files += (proofs_folder / STATEMENTS_FOLDER).iterdir()
+    files += (file for file in (proofs_folder / ENGINES_FOLDER).rglob("*") if file.is_file())
     return sorted(files)
 
 
@@ -202,10 +222,11 @@ def check_statements(proofs_folder, section, output, build_folder, specification
 
 def lean_statement_questions(proofs_folder, statements):
     """The Lean text that prints each statement and the definitions it speaks of, between the marks."""
-    read_modules = [f"ShrincsProofs.Rust.Extracted.{Path(name).stem}" for name in RUST_TRANSLATION_FILES]
-    specification_files = (proofs_folder / "ShrincsProofs/Spec").iterdir()
-    read_modules += sorted(f"ShrincsProofs.Spec.{file.stem}" for file in specification_files)
-    read_modules.append(EXPORTED_MODULE)
+    read_modules = []
+    for folder in (RUST_TRANSLATION_FOLDER, "ShrincsProofs/Spec"):
+        names = (file.relative_to(proofs_folder).with_suffix("") for file in (proofs_folder / folder).rglob("*.lean"))
+        read_modules += sorted(".".join(name.parts) for name in names)
+    read_modules += [STANDARD_LIBRARY_MODULE, EXPORTED_MODULE]
     lines = ["import Lean", *(f"import {module}" for module in statements["modules"])]
     lines.append((proofs_folder / "tools" / "statements.lean").read_text())
     lines.append(f'run_cmd Lean.logInfo "{STATEMENTS_MARK}"')
@@ -359,10 +380,25 @@ def check_translation(proofs_folder, crate_folder, aeneas_folder, build_folder, 
         (proofs_folder / "rust" / "translated-sources.sha256").write_bytes(recorded_digests)
     if written_digests != recorded_digests:
         raise CheckError("translated-sources.sha256: the crate is not the one the proofs speak of")
-    for name in RUST_TRANSLATION_FILES:
-        translated = proofs_folder / "ShrincsProofs" / "Rust" / "Extracted" / name
+    compare_translation(proofs_folder, output_folder)
+
+
+def compare_translation(proofs_folder, output_folder):
+    """Every file that Aeneas wrote is the one that the proofs read, and the list of these files says the same. The others
+    of their folder are written by hand: the digests of the definitions have them."""
+    written_names = sorted(file.name for file in output_folder.iterdir())
+    listed_names = sorted(read_theorems(proofs_folder)["rust"]["translated_files"])
+    if written_names != listed_names:
+        raise CheckError(f"Aeneas writes {', '.join(written_names) or 'nothing'}, and theorems.json lists "
+                         f"{', '.join(listed_names)}")
+    for name in written_names:
+        translated = proofs_folder / RUST_TRANSLATION_FOLDER / name
         if (output_folder / name).read_bytes() != translated.read_bytes():
             raise CheckError(f"{name}: not what Aeneas writes for these sources")
+    specification = check_specification(proofs_folder)
+    for file in sorted((proofs_folder / RUST_TRANSLATION_FOLDER).iterdir()):
+        if file.name not in written_names and f"{RUST_TRANSLATION_FOLDER}/{file.name}" not in specification:
+            raise CheckError(f"{file.name}: neither written by Aeneas nor in {SPECIFICATION_DIGESTS}")
 
 
 def check_exported_text(proofs_folder, runner):
@@ -392,6 +428,59 @@ def check_rust(proofs_folder, crate_folder, build_folder, runner):
     return check_lean_theorems(proofs_folder, "rust", build_folder, runner)
 
 
+def engines_proved(proofs_folder):
+    """The engines that have a folder here, by the name of their feature in the crate."""
+    return sorted(folder.name for folder in (proofs_folder / ENGINES_FOLDER).iterdir() if folder.is_dir())
+
+
+def put_build_together(proofs_folder, engine, build_folder):
+    """The folder of the proofs of the crate built with this engine: those of the default build, over them those of the
+    engine that it turns on too, when there is one, and over them the files of the engine."""
+    build_of_engine = build_folder / f"with-{engine}"
+    if build_of_engine.exists():
+        shutil.rmtree(build_of_engine)
+    build_of_engine.mkdir()
+    for name in SHARED_BY_THE_BUILDS:
+        copy = shutil.copytree if (proofs_folder / name).is_dir() else shutil.copyfile
+        copy(proofs_folder / name, build_of_engine / name)
+    engine_folder = proofs_folder / ENGINES_FOLDER / engine
+    engine_under = read_theorems(engine_folder)["rust"].get(ENGINE_UNDER)
+    if engine_under is not None:
+        if engine_under not in engines_proved(proofs_folder):
+            raise CheckError(f"{engine}: its {ENGINE_UNDER} is {engine_under}, which has no folder here")
+        # Its proofs alone: its list, its digests and the answers it was given are about another build.
+        shutil.copytree(proofs_folder / ENGINES_FOLDER / engine_under / "ShrincsProofs",
+                        build_of_engine / "ShrincsProofs", dirs_exist_ok=True)
+    shutil.copytree(engine_folder, build_of_engine, dirs_exist_ok=True)
+    (build_of_engine / "tools" / "translate_rust.sh").chmod(0o755)
+    # The packages of this repository: Lake downloads and compiles nothing.
+    (build_of_engine / ".lake").mkdir()
+    (build_of_engine / LEAN_PACKAGES).symlink_to((proofs_folder / LEAN_PACKAGES).resolve())
+    return build_of_engine
+
+
+def check_engine(proofs_folder, engine, crate_folder, aeneas_folder, build_folder, runner):
+    """Replays the proofs of the crate built with this engine, and compares the definitions of its instructions with the
+    answers of a processor. Gives the theorems with their axioms, and the number of these answers."""
+    build_of_engine = put_build_together(proofs_folder, engine, build_folder)
+    outputs_folder = build_folder / f"outputs-{engine}"
+    outputs_folder.mkdir(exist_ok=True)
+    if aeneas_folder is not None:
+        check_translation(build_of_engine, crate_folder, aeneas_folder, outputs_folder, runner)
+    proved_statements = check_rust(build_of_engine, crate_folder, outputs_folder, runner)
+    return proved_statements, check_instructions(build_of_engine, runner)
+
+
+def check_instructions(build_of_engine, runner):
+    """How many answers of a processor are those of the definitions. One that is not stops the check."""
+    answers_files = sorted(build_of_engine.glob(ANSWERS_OF_PROCESSORS))
+    if not answers_files:
+        raise CheckError(f"{ANSWERS_OF_PROCESSORS}: no answer of a processor")
+    for answers_file in answers_files:
+        run([*runner, "lake", "env", "lean", "--run", INSTRUCTIONS_CHECKER, answers_file], build_of_engine)
+    return sum(len(answers_file.read_text().splitlines()) for answers_file in answers_files)
+
+
 def check_equality_in_lean(proofs_folder, build_folder, runner):
     """The text that Rocq reads is what Lean exports, and Lean proves that it is the specification of the Rust."""
     check_exported_text(proofs_folder, runner)
@@ -409,7 +498,11 @@ def check_lean_theorems(proofs_folder, section, build_folder, runner):
     # Each of these passes checks again everything that the module imports.
     for module in modules_no_other_imports(proofs_folder, statements["modules"]):
         run([*runner, "lake", "env", "leanchecker", "--fresh", module], proofs_folder)
+    return axioms_lean_gives(proofs_folder, statements, build_folder, runner)
 
+
+def axioms_lean_gives(proofs_folder, statements, build_folder, runner):
+    """Asks Lean, by `#print axioms`, what each theorem rests on, and refuses an axiom that is not allowed."""
     questions_file = build_folder / "Axioms.lean"
     questions = [f"import {module}" for module in statements["modules"]]
     questions += [f"#print axioms {statement['theorem']}" for statement in statements["theorems"]]
@@ -471,6 +564,22 @@ def check_joining_theorems(proofs_folder, build_folder, runner):
     return axioms_of_theorems(joining, output, rocq_axioms)
 
 
+def check_steps_of_compcert(proofs_folder, build_folder, runner):
+    """The theorems that join the end of the C to CompCert's own steps. They name what CompCert leaves open, so each has
+    its own list of axioms. The proofs of the C have been replayed just before, and do not rest on these."""
+    statements = read_theorems(proofs_folder)["steps_of_compcert"]
+    specification = check_specification(proofs_folder)
+    rocq_folder = build_folder / "rocq"
+    for module in statements["modules"]:
+        run([*runner, "coqc", *C_LIBRARY_OPTIONS, f"proofs/{module}.v"], rocq_folder)
+    require = f"From {ROCQ_LIBRARY} Require {' '.join(statements['modules'])}."
+    (rocq_folder / "Statements.v").write_text(rocq_statement_questions(require, statements))
+    printed_statements = after_the_mark(run([*runner, "coqc", *C_LIBRARY_OPTIONS, "Statements.v"], rocq_folder))
+    check_statements(proofs_folder, "steps_of_compcert", printed_statements, build_folder, specification)
+    output = answers_of_rocq(rocq_axiom_questions(require, statements), rocq_folder, C_LIBRARY_OPTIONS, runner)
+    return axioms_of_theorems(statements, output, rocq_axioms)
+
+
 def rocq_axiom_questions(require, statements):
     """The Rocq text that asks for the axioms of each theorem, between two marks of its own."""
     questions = [require]
@@ -513,12 +622,17 @@ def commit_of(folder):
     return f"commit {commit}" + (", with changes not committed" if changes else "")
 
 
+def allowed_axioms_of(section, statement):
+    """Those of its section, or its own, for a theorem that may rest on what no other one may."""
+    return statement["allowed_axioms"] if "allowed_axioms" in statement else section["allowed_axioms"]
+
+
 def axioms_of_theorems(statements, output, read_axioms):
     """Each statement with its axioms, all of them allowed."""
     proved_statements = []
     for statement in statements["theorems"]:
         axioms = read_axioms(output, statement["theorem"])
-        check_axioms(statement["theorem"], axioms, statements["allowed_axioms"])
+        check_axioms(statement["theorem"], axioms, allowed_axioms_of(statements, statement))
         proved_statements.append((statement, axioms))
     return proved_statements
 
@@ -537,6 +651,8 @@ def main():
     parser.add_argument("--library", type=Path,
                         help="folder of the C library; checks its proofs, and that both specifications agree")
     parser.add_argument("--aeneas", type=Path, help="folder of Aeneas; translates the crate again")
+    parser.add_argument("--engine", choices=engines_proved(PROOFS_FOLDER),
+                        help="with --crate: the proofs of the crate built with this feature, in place of the default one")
     parser.add_argument("--build", type=Path, default=PROOFS_FOLDER / "_build", help="folder for the outputs")
     parser.add_argument("--runner", default="", help="a command to put before Lean and Rocq")
     arguments = parser.parse_args()
@@ -544,6 +660,8 @@ def main():
         parser.error("nothing to check: give --crate, --library or both")
     if arguments.aeneas is not None and arguments.crate is None:
         parser.error("--aeneas translates the crate: give --crate")
+    if arguments.engine is not None and (arguments.crate is None or arguments.library is not None):
+        parser.error("--engine is about the crate alone: give --crate, and not --library")
 
     arguments.build.mkdir(parents=True, exist_ok=True)
     build_folder = arguments.build.resolve()
@@ -551,7 +669,12 @@ def main():
     proved_statements = {}
     try:
         check_git_follows(PROOFS_FOLDER, files_of_the_proofs(PROOFS_FOLDER))
-        if arguments.crate is not None:
+        if arguments.engine is not None:
+            aeneas_folder = arguments.aeneas.resolve() if arguments.aeneas is not None else None
+            proved_statements[f"Rust with {arguments.engine}"], answers = check_engine(
+                PROOFS_FOLDER, arguments.engine, arguments.crate.resolve(), aeneas_folder, build_folder, runner)
+            print(f"{arguments.engine}: {answers} answers of a processor, the same as the definitions")
+        elif arguments.crate is not None:
             crate_folder = arguments.crate.resolve()
             if arguments.aeneas is not None:
                 check_translation(PROOFS_FOLDER, crate_folder, arguments.aeneas.resolve(), build_folder, runner)
@@ -560,6 +683,7 @@ def main():
         if arguments.library is not None:
             proved_statements["C"] = check_c(PROOFS_FOLDER, arguments.library.resolve(), build_folder, runner)
             proved_statements["The whole C library"] = check_joining_theorems(PROOFS_FOLDER, build_folder, runner)
+            proved_statements["The steps of CompCert"] = check_steps_of_compcert(PROOFS_FOLDER, build_folder, runner)
             proved_statements["Equality in Rocq"] = check_equality_in_rocq(PROOFS_FOLDER, build_folder, runner)
     except (CheckError, OSError) as error:
         print(f"refused: {error}", file=sys.stderr)

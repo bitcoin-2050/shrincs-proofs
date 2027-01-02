@@ -28,4 +28,4 @@ What carries the text from Lean to Rocq is believed, not proved: point 3 of [ASS
 
 ---
 
-[← The whole verification](7-whole-verification.md) · [All the blocks](../README.md#what-is-proved)
+[← The whole verification](7-whole-verification.md) · [All the blocks](../README.md#what-is-proved) · [The SHA instructions of x86-64 →](9-x86-64-instructions.md)

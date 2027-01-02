@@ -20,7 +20,7 @@ import check_proofs  # noqa: E402  (the folder is added to the path just above)
 import proved_pages  # noqa: E402
 
 # The folders of the proofs that are written by hand, and the one that Aeneas writes, which the README does not count.
-WRITTEN_FOLDERS = ("ShrincsProofs", "c/proofs", "c/import", "c/vectors", "tests/vectors")
+WRITTEN_FOLDERS = ("ShrincsProofs", "engines", "c/proofs", "c/import", "c/vectors", "tests/vectors")
 TRANSLATION_FOLDER = "ShrincsProofs/Rust/Extracted"
 # The README gives the count of lines rounded down to this.
 ROUNDED_LINES = 100
@@ -163,8 +163,7 @@ class WrittenPagesTests(unittest.TestCase):
         self.assertIn(OTHER_PROOFS, [target for _, target in LINK.findall(self.readme)])
 
     def test_derived_the_readme_counts_the_lines_as_they_are(self):
-        translation = PROOFS_FOLDER / TRANSLATION_FOLDER
-        files = [file for file in self.files_of_the_proofs() if translation not in file.parents]
+        files = [file for file in self.files_of_the_proofs() if TRANSLATION_FOLDER not in file.as_posix()]
         lines = sum(len(file.read_text().splitlines()) for file in files)
         self.assertEqual(re.findall(r"\*\*([\d,]+) lines\*\*", self.readme),
                          [f"{lines // ROUNDED_LINES * ROUNDED_LINES:,}"])
@@ -198,8 +197,9 @@ class WrittenPagesTests(unittest.TestCase):
     def test_derived_the_pages_name_every_axiom_and_every_promise_believed(self):
         assumptions = (PROOFS_FOLDER / "ASSUMPTIONS.md").read_text()
         for section in check_proofs.read_theorems(PROOFS_FOLDER).values():
-            for axiom in section["allowed_axioms"]:
-                self.assertTrue(f"`{axiom}`" in assumptions, axiom)
+            for statement in section["theorems"]:
+                for axiom in check_proofs.allowed_axioms_of(section, statement):
+                    self.assertTrue(f"`{axiom}`" in assumptions, axiom)
         for function in self.believed_functions():
             self.assertTrue(f"`{function}`" in assumptions, function)
             self.assertTrue(f"`{function}`" in self.readme, function)

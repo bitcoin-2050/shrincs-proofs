@@ -29,14 +29,15 @@ ENV ELAN_HOME=/opt/elan RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
 ENV PATH=/opt/lean/bin:/opt/cargo/bin:$PATH
 
 RUN case $TARGETARCH in \
-        arm64) name=lean-4.36.0-linux_aarch64 sha256=35471998152191ef809418ce5bf61f8fc5f209e5e3be05b48bdc4949fdb3e726 ;; \
-        amd64) name=lean-4.36.0-linux sha256=2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb ;; \
+        arm64) name=lean-4.37.1-linux_aarch64 sha256=58a922df91f3ffb084639f0cacc2cf370716c520a41d26c2a4da7e22fc31078f ;; \
+        amd64) name=lean-4.37.1-linux sha256=dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1 ;; \
     esac \
-    && download "https://github.com/leanprover/lean4/releases/download/v4.36.0/$name.tar.zst" "$sha256" /lean.tar.zst \
+    && download "https://github.com/leanprover/lean4/releases/download/v4.37.1/$name.tar.zst" "$sha256" /lean.tar.zst \
     && mkdir /opt/lean && tar --extract --zstd --file /lean.tar.zst --directory /opt/lean --strip-components 1 \
     && rm /lean.tar.zst
 
-# The nightly version of Rust that Charon reads the crate with.
+# The nightly version of Rust that Charon reads the crate with, and its standard library for the two systems that the
+# engines on the instructions of a processor are translated for. Neither is run: any processor can read them.
 RUN case $TARGETARCH in \
         arm64) name=aarch64 sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;; \
         amd64) name=x86_64 sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;; \
@@ -46,14 +47,17 @@ RUN case $TARGETARCH in \
     && chmod +x /rustup-init \
     && /rustup-init -y --no-modify-path --profile minimal --default-toolchain nightly-2026-11-25 \
         --component rustc-dev --component llvm-tools --component rust-src \
+        --target x86_64-unknown-linux-gnu --target aarch64-apple-darwin \
     && rm /rustup-init
 
-# Charon and Aeneas, as their authors built them from the commit 6aaefc2b.
+# Charon and Aeneas, as their authors built them from the commit e70d34ee. The Lean library of Aeneas comes from the
+# next commit, 5a1b6eb7, the one for Lean 4.37.1, of which they published no build. Between the two, the programs
+# differ by one word, added to the reserved words of Lean: `assertInstancesCommuteLiftImpl`.
 RUN case $TARGETARCH in \
-        arm64) name=aarch64 sha256=84902d8e688ea2325ddb6c20e591610ecaee6b419b6439fc205c36077bc3515c ;; \
-        amd64) name=x86_64 sha256=cbbae7f09a6f5d4c32faf0f6a6ab62ab0b249f576a09bab44f4c0368f964b2dc ;; \
+        arm64) name=aarch64 sha256=252e541d1ae72f79284dbca8afce8774b3f93eb5847c4cdc3be929ea03c62090 ;; \
+        amd64) name=x86_64 sha256=502229a28cd1fe4fc271c33c68d1ef92234e277473235d4925d3a2143160bb6a ;; \
     esac \
-    && download "https://github.com/AeneasVerif/aeneas/releases/download/nightly-2026.12.23-6aaefc2/aeneas-linux-$name.tar.gz" \
+    && download "https://github.com/AeneasVerif/aeneas/releases/download/nightly-2026.12.25-e70d34e/aeneas-linux-$name.tar.gz" \
         "$sha256" /aeneas.tar.gz \
     && mkdir /opt/aeneas && tar --extract --gzip --file /aeneas.tar.gz --directory /opt/aeneas \
     && rm /aeneas.tar.gz

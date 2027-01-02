@@ -8,6 +8,8 @@
 #   ./reproduce.sh rust     those of the Rust only: CompCert is not needed
 #   ./reproduce.sh c        those of the C only
 #   ./reproduce.sh --quick  without the tests that need a prover, most of which put a mistake in the code
+#   ./reproduce.sh rust --engine x86-sha-ni   the Rust, then the same crate built with its engine on these instructions
+#                           (arm-sha2 for those of 64-bit Arm, x86-avx2 for AVX2)
 #
 # CRATE and LIBRARY are the folders of the code the proofs speak of: ../shrincs-rs and ../shrincs unless they are
 # given.
@@ -35,6 +37,13 @@ case ${1:-} in
         shift
         ;;
     *) languages="rust c" ;;
+esac
+case "$languages: $* " in
+    rust:*) ;;
+    *" --engine"[\ =]*)
+        echo "--engine is about the Rust: ./reproduce.sh rust --engine <name>" >&2
+        exit 2
+        ;;
 esac
 
 build_image() {

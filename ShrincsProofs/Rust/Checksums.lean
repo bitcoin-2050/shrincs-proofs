@@ -335,4 +335,38 @@ theorem wots_tw_message_to_indexes_spec (message : Array Std.U8 16#usize) :
   rw [result_is, checksumSlots_all, checksum_value, checksum_max, sum_is, values_is]
   rfl
 
+/-! ## The indexes of a message -/
+
+/-- An index of the message map never passes the end of its chain, the checksum included. -/
+theorem message_index_le (message : List Nat) (chain : Nat) : (wotsTwMessageToIndexes message).getD chain 0 ≤ 15 := by
+  have all_small : ∀ index ∈ wotsTwMessageToIndexes message, index < 2 ^ 4 := by
+    intro index member
+    rw [wotsTwMessageToIndexes, List.mem_append, List.mem_map] at member
+    rcases member with of_the_message | ⟨shiftIndex, _, of_the_checksum⟩
+    · exact base2b_lt _ _ _ index of_the_message
+    · rw [← of_the_checksum]
+      exact Nat.mod_lt _ (by norm_num)
+  rw [List.getD_eq_getElem?_getD]
+  cases read : (wotsTwMessageToIndexes message)[chain]? with
+  | none => simp
+  | some index =>
+    have := all_small index (List.mem_of_getElem? read)
+    simp only [Option.getD_some]
+    omega
+
+/-- The indexes that a counter gives are below 16, and their sum is 240. -/
+theorem constant_sum_indexes {grindHash indexes : List Nat} (found : some indexes = wotsCConstantSumIndexes grindHash) :
+    (∀ index ∈ indexes, index ≤ 15) ∧ indexSum indexes = 240 := by
+  rw [wotsCConstantSumIndexes] at found
+  dsimp only at found
+  split at found
+  · rename_i sum_is
+    rw [Option.some.injEq] at found
+    subst found
+    refine ⟨fun index member => ?_, sum_is⟩
+    have := base2b_lt _ _ _ index member
+    simp only [chainBits] at this
+    omega
+  · cases found
+
 end ShrincsProofs.Rust.Checksums

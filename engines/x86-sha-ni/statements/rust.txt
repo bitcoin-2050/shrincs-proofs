@@ -1,0 +1,101 @@
+theorem ShrincsProofs.Rust.X86Lanes.compress_lanes_spec :
+  ∀ {LANES : Aeneas.Std.Usize} (instructions : bitcoin2050_shrincs.sha256_x86_lanes.X86ShaNiLanes)
+    (states : Aeneas.Std.Array (Aeneas.Std.Array Aeneas.Std.U32 (OfNat.ofNat 8)#usize) LANES)
+    (groups : Aeneas.Std.Slice (ShrincsProofs.Rust.X86Lanes.BlockGroup LANES)),
+    OfNat.ofNat 1 ≤ Aeneas.Std.UScalar.val LANES →
+      Aeneas.Std.UScalar.val LANES ≤ OfNat.ofNat 4 →
+        Aeneas.Std.WP.spec (instructions.compress_lanes states groups) fun after =>
+          ∀ (lane : Fin (Aeneas.Std.UScalar.val LANES)),
+            ShrincsProofs.Rust.Sha256.hashWordsOf after.val[lane.val] =
+              ShrincsProofs.Spec.Sha256.hashBlocks (ShrincsProofs.Rust.Sha256.hashWordsOf states.val[lane.val])
+                (ShrincsProofs.Rust.X86Lanes.messageOfLane groups.val lane)
+  bitcoin2050_shrincs.sha256_x86_lanes.X86ShaNiLanes: ShrincsProofs.Rust.Extracted.Types
+def ShrincsProofs.Rust.X86Lanes.BlockGroup :=
+  fun LANES => Aeneas.Std.Array (Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 64)#usize) LANES
+  bitcoin2050_shrincs.sha256_x86_lanes.X86ShaNiLanes.compress_lanes: ShrincsProofs.Rust.Extracted.Funs
+  ShrincsProofs.Spec.Sha256.HashWords: ShrincsProofs.Spec.Sha256
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+  ShrincsProofs.Spec.Sha256.hashBlocks: ShrincsProofs.Spec.Sha256
+def ShrincsProofs.Rust.X86Lanes.messageOfLane :=
+  fun {LANES} groups lane =>
+    List.flatMap (fun group => ShrincsProofs.Rust.Copies.byteValues (Aeneas.Std.Array.val group)[lane.val].val) groups
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+theorem ShrincsProofs.Rust.X86Hashes.hash_blocks_with_instructions_spec :
+  ∀ (start : Aeneas.Std.Array Aeneas.Std.U32 (OfNat.ofNat 8)#usize)
+    (blocks : Aeneas.Std.Slice (Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 64)#usize))
+    (outputs : Aeneas.Std.Slice (Aeneas.Std.Array Aeneas.Std.U8 (OfNat.ofNat 16)#usize)),
+    outputs.length = blocks.length →
+      Aeneas.Std.WP.spec (bitcoin2050_shrincs.sha256_x86_lanes.hash_blocks_with_instructions start blocks outputs)
+        fun hashed =>
+        ShrincsProofs.Rust.TweakableHashes.FirstHashed (ShrincsProofs.Rust.Sha256.hashWordsOf start) blocks hashed
+          blocks.length
+  bitcoin2050_shrincs.sha256_x86_lanes.hash_blocks_with_instructions: ShrincsProofs.Rust.Extracted.Funs
+def ShrincsProofs.Rust.TweakableHashes.FirstHashed :=
+  fun start blocks outputs done =>
+    outputs.length = blocks.length ∧
+      done ≤ blocks.length ∧
+        ∀ index < done,
+          Option.map ShrincsProofs.Rust.TweakableHashes.outputValues outputs.val[index]? =
+            Option.map (ShrincsProofs.Rust.TweakableHashes.hashFrom start) blocks.val[index]?
+def ShrincsProofs.Rust.TweakableHashes.outputValues :=
+  fun output => ShrincsProofs.Rust.Copies.byteValues output.val
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+def ShrincsProofs.Rust.TweakableHashes.hashFrom :=
+  fun start block =>
+    List.take (OfNat.ofNat 16)
+      (ShrincsProofs.Spec.Sha256.digestBytes
+        (ShrincsProofs.Spec.Sha256.compress start
+          (ShrincsProofs.Spec.Sha256.blockWords (ShrincsProofs.Rust.Copies.byteValues block.val))))
+def ShrincsProofs.Rust.Sha256.hashWordsOf :=
+  fun values =>
+    have word := fun position => (values.val.getD position (OfNat.ofNat 0)#u32).bv;
+    { a := word (OfNat.ofNat 0), b := word (OfNat.ofNat 1), c := word (OfNat.ofNat 2), d := word (OfNat.ofNat 3),
+      e := word (OfNat.ofNat 4), f := word (OfNat.ofNat 5), g := word (OfNat.ofNat 6), h := word (OfNat.ofNat 7) }
+theorem ShrincsProofs.Rust.VerifyEvery.verify_signature_spec :
+  ∀ (chosenEngine : bitcoin2050_shrincs.engine.Sha256Engine)
+    (message signatureBytes context publicKey : Aeneas.Std.Slice Aeneas.Std.U8),
+    message.length ≤ OfNat.ofNat 2 ^ OfNat.ofNat 61 - OfNat.ofNat 384 →
+      Aeneas.Std.WP.spec
+        (bitcoin2050_shrincs.verify.verify_with_engine chosenEngine message signatureBytes context publicKey)
+        fun answer =>
+        (ShrincsProofs.Rust.Verify.Accepts answer ↔
+            ShrincsProofs.Spec.shrincsVerify (ShrincsProofs.Rust.Copies.byteValues message.val)
+                (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
+                (ShrincsProofs.Rust.Copies.byteValues context.val)
+                (ShrincsProofs.Rust.Copies.byteValues publicKey.val) =
+              true) ∧
+          ∀ (verified : bitcoin2050_shrincs.verify.Verified),
+            answer = Aeneas.Std.core.result.Result.Ok verified →
+              ShrincsProofs.Rust.Verify.KindIs (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val) verified.kind ∧
+                Aeneas.Std.UScalar.val verified.compressions =
+                  ShrincsProofs.Spec.verificationCompressions (ShrincsProofs.Rust.Copies.byteValues message.val)
+                    (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
+                    (ShrincsProofs.Rust.Copies.byteValues context.val)
+                    (ShrincsProofs.Rust.Copies.byteValues publicKey.val)
+  bitcoin2050_shrincs.engine.Sha256Engine: ShrincsProofs.Rust.Extracted.Types
+  bitcoin2050_shrincs.verify.Verified: ShrincsProofs.Rust.Extracted.Types
+  bitcoin2050_shrincs.verify.VerifyError: ShrincsProofs.Rust.Extracted.Types
+  bitcoin2050_shrincs.verify.verify_with_engine: ShrincsProofs.Rust.Extracted.Funs
+def ShrincsProofs.Rust.Verify.Accepts :=
+  fun answer => ∃ verified, answer = Aeneas.Std.core.result.Result.Ok verified
+  ShrincsProofs.Spec.shrincsVerify: ShrincsProofs.Spec.Verify
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+def ShrincsProofs.Rust.Verify.KindIs :=
+  fun signature kind =>
+    match kind with
+    | bitcoin2050_shrincs.verify.SignatureKind.Stateful leafHeight =>
+      signature[OfNat.ofNat 0]? = some (Aeneas.Std.UScalar.val leafHeight) ∧
+        Aeneas.Std.UScalar.val leafHeight ≠ OfNat.ofNat 255
+    | bitcoin2050_shrincs.verify.SignatureKind.Stateless => signature[OfNat.ofNat 0]? = some (OfNat.ofNat 255)
+def ShrincsProofs.Rust.Verify.KindIs.match_1 :=
+  fun motive kind h_1 h_2 => bitcoin2050_shrincs.verify.SignatureKind.casesOn kind (fun a => h_1 a) (h_2 ())
+  bitcoin2050_shrincs.verify.Verified.kind: ShrincsProofs.Rust.Extracted.Types
+  bitcoin2050_shrincs.verify.Verified.compressions: ShrincsProofs.Rust.Extracted.Types
+  ShrincsProofs.Spec.verificationCompressions: ShrincsProofs.Spec.Compressions

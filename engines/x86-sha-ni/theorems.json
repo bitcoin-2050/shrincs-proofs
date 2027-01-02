@@ -1,0 +1,39 @@
+{
+  "rust": {
+    "translated_files": [
+      "Funs.lean",
+      "Types.lean"
+    ],
+    "modules": [
+      "ShrincsProofs.Spec.Instructions.X86Lemmas",
+      "ShrincsProofs.Rust.X86Lanes",
+      "ShrincsProofs.Rust.X86Hashes",
+      "ShrincsProofs.Rust.Engine",
+      "ShrincsProofs.Rust.EngineCounts",
+      "ShrincsProofs.Rust.EngineKeys",
+      "ShrincsProofs.Rust.VerifyEvery"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "theorems": [
+      {
+        "function": "sha256_x86_lanes::X86ShaNiLanes::compress_lanes",
+        "source": "src/sha256_x86_lanes.rs",
+        "theorem": "ShrincsProofs.Rust.X86Lanes.compress_lanes_spec"
+      },
+      {
+        "function": "sha256_x86_lanes::hash_blocks_with_instructions",
+        "source": "src/sha256_x86_lanes.rs",
+        "theorem": "ShrincsProofs.Rust.X86Hashes.hash_blocks_with_instructions_spec"
+      },
+      {
+        "function": "verify::verify_with_engine, built with x86-sha-ni",
+        "source": "src/verify.rs",
+        "theorem": "ShrincsProofs.Rust.VerifyEvery.verify_signature_spec"
+      }
+    ]
+  }
+}

@@ -10,99 +10,13 @@ import ShrincsProofs.Rust.Xmss
 open Aeneas Aeneas.Std Result
 open ShrincsProofs.Spec ShrincsProofs.Spec.Sha256 ShrincsProofs.Rust.Copies ShrincsProofs.Rust.Addresses
 open ShrincsProofs.Rust.TweakableHashes ShrincsProofs.Rust.Chains ShrincsProofs.Rust.HashValues
-open ShrincsProofs.Rust.StatelessAddresses ShrincsProofs.Rust.StatelessDigest
+open ShrincsProofs.Rust.Returned ShrincsProofs.Rust.StatelessAddresses ShrincsProofs.Rust.StatelessDigest
+open ShrincsProofs.Rust.Tails ShrincsProofs.Rust.WholeForests ShrincsProofs.Rust.WholeKeys
+open ShrincsProofs.Rust.WholeTrees
 
 namespace ShrincsProofs.Rust.Fors
 
 open bitcoin2050_shrincs
-
-/-! ## The leaves that the digest chooses -/
-
-/-- The index of the leaf revealed in a tree. -/
-def leafIndexOf (indexes : Array Std.U32 10#usize) (tree : Nat) : Nat := (indexes.val.map (·.val)).getD tree 0
-
-theorem leafIndex_read (indexes : Array Std.U32 10#usize) (tree : Std.Usize) (inside : tree.val < 10) :
-    ∃ index, Array.index_usize indexes tree = ok index ∧ index.val = leafIndexOf indexes tree.val := by
-  obtain ⟨index, index_is, read⟩ := element_read indexes tree (by simpa using inside)
-  refine ⟨index, index_is, ?_⟩
-  rw [leafIndexOf, List.getD_eq_getElem?_getD, List.getElem?_map, read]
-  rfl
-
-theorem leafIndex_written (indexes : Array Std.U32 10#usize) (tree : Std.Usize) (index : Std.U32) (other : Nat)
-    (inside : tree.val < 10) :
-    leafIndexOf (indexes.set tree index) other = if tree.val = other then index.val else leafIndexOf indexes other := by
-  have inside_list : tree.val < (indexes.val.map (·.val)).length := by simpa using inside
-  rw [leafIndexOf, Array.set_val_eq, List.map_set, List.getD_eq_getElem?_getD, List.getElem?_set]
-  by_cases here : tree.val = other
-  · rw [ite_eq_left here, ite_eq_left here, ite_eq_left inside_list]
-    rfl
-  · rw [ite_eq_right here, ite_eq_right here, ← List.getD_eq_getElem?_getD]
-    rfl
-
-/-- **`fors_leaf_indexes` counts the leaves across the forest**: `i * 2**13 + base_2b(digest, 13, 10)[i]`. -/
-theorem fors_leaf_indexes_spec (messageDigest : Array Std.U8 17#usize) :
-    trees.fors_leaf_indexes messageDigest ⦃ indexes =>
-      ∀ tree, tree < 10 → leafIndexOf indexes tree
-        = tree * 2 ^ 13 + (base2b (byteValues messageDigest.val) 13 10).getD tree 0 ⦄ := by
-  have height := fors_height
-  have count := fors_count
-  unfold trees.fors_leaf_indexes
-  simp only [lift, bind_ok]
-  apply WP.spec_bind (Base2b.base_2b_spec 10#usize (Array.to_slice messageDigest) params.SPHX_FORS_HEIGHT (by omega)
-    (by omega) (by simp; scalar_tac))
-  intro inTree inTree_is
-  change inTree.val.map (·.val) = base2b (byteValues (Array.to_slice messageDigest).val) params.SPHX_FORS_HEIGHT.val 10
-    at inTree_is
-  rw [to_slice_values, height] at inTree_is
-  set chosen := base2b (byteValues messageDigest.val) 13 10 with chosen_are
-  unfold trees.fors_leaf_indexes_loop
-  apply loop.spec_decr_nat (fun current => 10 - current.2.val)
-    (fun current => current.2.val ≤ 10 ∧ ∀ tree, tree < current.2.val → leafIndexOf current.1 tree
-      = tree * 2 ^ 13 + chosen.getD tree 0)
-  · rintro ⟨current, tree⟩ ⟨tree_low, written⟩
-    unfold trees.fors_leaf_indexes_loop.body
-    dsimp only at tree_low written ⊢
-    split
-    · rename_i below
-      have inside : tree.val < 10 := by
-        have : tree.val < params.SPHX_FORS_COUNT.val := below
-        omega
-      have wide : (UScalar.cast .U32 tree).val = tree.val := by
-        rw [UScalar.cast_val_eq]
-        exact Nat.mod_eq_of_lt (Nat.lt_trans inside (by decide))
-      obtain ⟨index, index_is, index_read⟩ := element_read inTree tree (by simpa using inside)
-      have index_value : index.val = chosen.getD tree.val 0 := by
-        rw [← inTree_is, List.getD_eq_getElem?_getD, List.getElem?_map, index_read]
-        rfl
-      have index_small : index.val < 2 ^ 13 := by
-        have there : chosen[tree.val]? = some index.val := by rw [← inTree_is, List.getElem?_map, index_read]; rfl
-        exact base2b_lt _ _ _ _ (List.mem_of_getElem? there)
-      simp only [lift, bind_ok, index_is]
-      apply WP.spec_bind (U32.ShiftLeft_spec (UScalar.cast .U32 tree) params.SPHX_FORS_HEIGHT (by rw [height]; simp))
-      rintro first ⟨first_is, _⟩
-      have first_value : first.val = tree.val * 2 ^ 13 := by
-        rw [first_is, wide, height, Nat.shiftLeft_eq]
-        exact Nat.mod_eq_of_lt (by simp [U32.size, U32.numBits]; omega)
-      have same_index : (core.convert.num.FromU32U16.from index).val = index.val := by simp
-      step as ⟨ leaf, leaf_is ⟩
-      obtain ⟨updated, updated_is, updated_value⟩ := value_of_spec (Array.update_spec current tree leaf
-        (by simpa using inside))
-      simp only [updated_is, bind_ok]
-      step as ⟨ next, next_is ⟩
-      refine ⟨by omega, fun other other_below => ?_, by omega⟩
-      rw [updated_value, leafIndex_written _ _ _ _ inside]
-      by_cases here : tree.val = other
-      · rw [ite_eq_left here, ← here, leaf_is, first_value, same_index, index_value]
-      · rw [ite_eq_right here]
-        exact written other (by omega)
-    · rename_i not_below
-      have all : tree.val = 10 := by
-        have : ¬ tree.val < params.SPHX_FORS_COUNT.val := not_below
-        omega
-      simp only [WP.spec_ok]
-      rw [← all]
-      exact written
-  · exact ⟨by simp, fun tree below => absurd below (by simp)⟩
 
 /-! ## One block for each tree -/
 
@@ -142,7 +56,8 @@ theorem hash_of_each_tree (hashes : tweakable.TweakableHash) (blocks : Array (Ar
       Seeded result.1 pkSeed ∧ result.2.length = 10 ∧
       ∀ tree, tree < 10 → valueOf result.2 tree = tweakableHash pkSeed (addressOf tree) (inputOf tree) ⦄ := by
   have ten_blocks : (Array.to_slice blocks).length = 10 := by simp [Array.to_slice]
-  apply WP.spec_mono (hash_blocks_spec hashes _ _ pkSeed seeded (by simp [Array.to_slice]))
+  apply WP.spec_mono (hash_blocks_within_spec hashes _ _ pkSeed seeded (by simp [Array.to_slice])
+    (by rw [ten_blocks]; scalar_tac))
   rintro ⟨after, outputs⟩ ⟨seeded_after, outputs_length, outputs_are⟩
   dsimp only at seeded_after outputs_length outputs_are ⊢
   refine ⟨seeded_after, by rw [outputs_length, ten_blocks], fun tree inside => ?_⟩
@@ -495,6 +410,51 @@ theorem climb_fors_trees_spec (hashes : tweakable.TweakableHash) (seeded : Seede
 
 end
 
+/-! ## A forest that an engine computes whole -/
+
+/-- **From the state of a seed, a tree of an engine is the climb of the BIP**: after one hash more than its levels. -/
+theorem grown_seeded (pkSeed signature : List Nat) (layer treeAddress keypairIndex treeIndex : Nat)
+    (seed_length : pkSeed.length = 16) (signature_length : signature.length = 224) (level : Nat) (low : level ≤ 13) :
+    grown (seededState pkSeed) ((forsTreeAddress layer treeAddress keypairIndex 0 0).take 16) treeIndex
+        (fun height => slice signature (16 * height) (16 * height + 16)) (level + 1)
+      = forsClimb signature pkSeed layer treeAddress keypairIndex treeIndex level := by
+  have address_is (height index : Nat) (low : height < 65536) : (forsTreeAddress layer treeAddress keypairIndex 0 0).take 16
+      ++ (bigEndian 2 height ++ bigEndian 4 index) = forsTreeAddress layer treeAddress keypairIndex height index :=
+    node_address _ _ _ _ _ _ low
+  have value_length (height : Nat) (inside : height ≤ 13) :
+      (slice signature (16 * height) (16 * height + 16)).length = 16 := by
+    rw [slice_length _ _ _ (by omega)]
+    omega
+  induction level with
+  | zero =>
+    rw [grown, grown, oneHeight, hashedAt, address_is _ _ (by omega), tailHash_is_tweakableHash _ _ _ seed_length]
+    · simp [forsClimb]
+    · have first_length := value_length 0 (by omega)
+      rw [List.length_append, forsTreeAddress_length]
+      simp only [↓reduceIte, first_length]
+      omega
+  | succ level induction_hypothesis =>
+    have node_length := forsClimb_length signature pkSeed layer treeAddress keypairIndex treeIndex level
+    rw [grown, induction_hypothesis (by omega), oneHeight, hashedAt, address_is _ _ (by omega),
+      tailHash_is_tweakableHash _ _ _ seed_length, forsClimb_next]
+    · simp
+    · simp [forsTreeAddress_length, orderedChildren_length, node_length, value_length (level + 1) (by omega)]
+
+/-- **From the state of a seed, the key of a forest of an engine is the one of the BIP.** -/
+theorem keyOfForest_seeded (pkSeed signature : List Nat) (layer treeAddress keypairIndex : Nat)
+    (rootsAddress : List Nat) (leafIndexes : Nat → Nat) (seed_length : pkSeed.length = 16)
+    (trees_length : ∀ number, number < 10 → (treeSignature signature number).length = 224) :
+    keyOfForest (seededState pkSeed) (forsTreeAddress layer treeAddress keypairIndex 0 0) rootsAddress leafIndexes
+        (fun number height => slice (slice signature (number * 224) ((number + 1) * 224)) (16 * height) (16 * height + 16))
+      = tweakableHash pkSeed rootsAddress ((List.range 10).map fun number =>
+          forsClimb (treeSignature signature number) pkSeed layer treeAddress keypairIndex (leafIndexes number) 13).flatten := by
+  rw [keyOfForest, messageHash_is_tweakableHash _ _ _ seed_length, List.flatMap_def]
+  congr 2
+  apply List.map_congr_left
+  intro number member
+  exact grown_seeded pkSeed (treeSignature signature number) _ _ _ _ seed_length
+    (trees_length number (List.mem_range.mp member)) 13 (by omega)
+
 /-- **`fors_public_key_from_signature` is `fors_pubkey_from_sig` of the BIP.** -/
 theorem fors_public_key_from_signature_spec (hashes : tweakable.TweakableHash) (signature : trees.ForsSignature)
     (messageDigest : Array Std.U8 17#usize) (tree : address.AddressPrefix) (keypairIndex : Std.U32)
@@ -503,7 +463,23 @@ theorem fors_public_key_from_signature_spec (hashes : tweakable.TweakableHash) (
       byteValues result.1.val = forsPublicKeyFromSignature (byteValues signature.bytes.val)
         (byteValues messageDigest.val) pkSeed tree.height.val tree.index.val keypairIndex.val ∧
       Seeded result.2 pkSeed ⦄ := by
-  unfold trees.fors_public_key_from_signature
+  rcases KeySteps.fors_steps hashes signature messageDigest tree keypairIndex
+    with steps_are | ⟨leafIndexes, key, after, indexes_is, given, ⟨same_state, _⟩, key_is⟩
+  swap
+  · have indexes_are := kept (fors_leaf_indexes_spec messageDigest) indexes_is
+    rw [given, WP.spec_ok]
+    refine ⟨?_, seeded.1, by rw [same_state]; exact seeded.2⟩
+    rw [key_is, seeded.2, forsPublicKeyFromSignature]
+    refine (keyOfForest_seeded pkSeed _ _ _ _ _ _ seeded.1 fun number inside => treeSignature_length signature.bytes
+      signature_length number inside).trans ?_
+    congr 2
+    apply List.map_congr_left
+    intro number member
+    have indexed := indexes_are number (List.mem_range.mp member)
+    rw [leafIndexOf] at indexed
+    rw [indexed, forsClimb_all]
+    rfl
+  rw [steps_are]
   apply WP.spec_bind (fors_leaf_indexes_spec messageDigest)
   intro indexes indexes_are
   apply WP.spec_mono (climb_fors_trees_spec signature.bytes signature_length indexes tree keypairIndex pkSeed hashes seeded)

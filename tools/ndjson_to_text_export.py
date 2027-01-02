@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Mounir R'Quiba. MIT license, see LICENSE. https://bitcoin2050.org
-"""Rewrites a Lean export from the NDJSON format (version 3.1.0, `leanexport` of Lean 4.36) into the
+"""Rewrites a Lean export from the NDJSON format (version 3.1.0, `leanexport` of Lean 4.37) into the
 text format that rocq-lean-import 0.0.2 reads.
 
 The released plugin reads only the text format; its NDJSON reader needs a Rocq too recent for

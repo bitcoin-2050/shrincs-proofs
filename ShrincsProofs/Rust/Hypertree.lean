@@ -56,6 +56,83 @@ theorem low_bits_spec (treeIndex : Std.U64) :
   rw [UScalar.cast_val_eq, Nat.mod_eq_of_lt (show lowBits.val < 2 ^ UScalarTy.U32.numBits from
     Nat.lt_of_lt_of_le small (by decide)), lowBits_are, leafCount_is]
 
+/-- **One turn of the loop is one layer of the BIP**: the root of its tree, and the place of this root in the tree
+above. -/
+theorem layer_spec (hashes : tweakable.TweakableHash) (layers : Slice Std.U8) (message : Array Std.U8 16#usize)
+    (treeIndex : Std.U64) (leafIndex : Std.U32) (layer : Std.U8) (pkSeed : List Nat) (seeded : Seeded hashes pkSeed)
+    (layers_length : layers.length = 3520) (inside : layer.val < 5) :
+    verify.hypertree_root_loop.body layers hashes message treeIndex leafIndex layer ⦃ next =>
+      ∃ following, next = ControlFlow.cont following ∧ Seeded following.1 pkSeed ∧
+        byteValues following.2.1.val = xmssPublicKeyFromSignature leafIndex.val
+          (slice (byteValues layers.val) (layer.val * 704) ((layer.val + 1) * 704)) (byteValues message.val) pkSeed
+          layer.val treeIndex.val ∧
+        following.2.2.1.val = treeIndex.val / 2 ^ 9 ∧ following.2.2.2.1.val = treeIndex.val % 2 ^ 9 ∧
+        following.2.2.2.2.val = layer.val + 1 ⦄ := by
+  have height := tree_height
+  have below : layer < params.SPHX_LAYER_COUNT := by
+    have := layer_count
+    change layer.val < params.SPHX_LAYER_COUNT.val
+    omega
+  unfold verify.hypertree_root_loop.body
+  rw [ite_eq_left below]
+  have wide : (core.convert.num.FromUsizeU8.from layer).val = layer.val := by simp
+  simp only [lift, bind_ok]
+  apply WP.spec_bind layer_size_spec
+  intro layerSize layerSize_is
+  apply WP.spec_bind (Usize.mul_spec (x := layerSize) (y := core.convert.num.FromUsizeU8.from layer)
+    (by rw [layerSize_is, wide]; scalar_tac))
+  intro firstByte firstByte_is
+  rw [layerSize_is, wide] at firstByte_is
+  apply WP.spec_bind chains_size_spec
+  intro chainsSize chainsSize_is
+  apply WP.spec_bind (Usize.add_spec (x := firstByte) (y := chainsSize) (by scalar_tac))
+  intro pathOffset pathOffset_is
+  apply WP.spec_bind (read_range layers firstByte pathOffset (by omega) (by omega))
+  rintro chainBytes ⟨chainBytes_length, chainBytes_are⟩
+  apply WP.spec_bind (hash_values_spec 35#usize chainBytes (by
+    have : (35#usize : Std.Usize).val = 35 := rfl
+    omega))
+  intro chainValues chainValues_are
+  apply WP.spec_bind (Usize.add_spec (x := firstByte) (y := layerSize) (by scalar_tac))
+  intro layerEnd layerEnd_is
+  apply WP.spec_bind (read_range layers pathOffset layerEnd (by omega) (by omega))
+  rintro pathBytes ⟨pathBytes_length, pathBytes_are⟩
+  apply WP.spec_bind (hash_values_spec 9#usize pathBytes (by
+    have : (9#usize : Std.Usize).val = 9 := rfl
+    omega))
+  intro path path_is
+  -- The bytes of the layer, where the BIP cuts them.
+  have first_at : firstByte.val = layer.val * 704 + 0 := by omega
+  have path_at : pathOffset.val = layer.val * 704 + 560 := by omega
+  have end_at : layerEnd.val = layer.val * 704 + 704 := by omega
+  set layerSignature := slice (byteValues layers.val) (layer.val * 704) ((layer.val + 1) * 704) with layerSignature_is
+  have chainBytes_value : byteValues chainBytes.val = slice layerSignature 0 560 := by
+    rw [chainBytes_are, layerSignature_is, Fors.slice_of_slice _ _ _ _ _ (by omega), slice, first_at, path_at]
+  have pathBytes_value : byteValues pathBytes.val = slice layerSignature 560 704 := by
+    rw [pathBytes_are, layerSignature_is, Fors.slice_of_slice _ _ _ _ _ (by omega), slice, path_at, end_at]
+  rw [chainBytes_value] at chainValues_are
+  rw [pathBytes_value] at path_is
+  apply WP.spec_bind (WotsTw.wots_tw_public_key_from_signature_spec hashes chainValues message _
+    (slice layerSignature 0 560) pkSeed seeded (fun chain chain_inside =>
+      chainValues_are chain (by simpa using chain_inside)))
+  rintro ⟨leafKey, hashes1⟩ ⟨leafKey_is, seeded1⟩
+  simp only [uncurry_apply_pair]
+  dsimp only at leafKey_is seeded1
+  apply WP.spec_bind (Xmss.xmss_root_from_leaf_spec hashes1 leafKey leafIndex _ path
+    (slice layerSignature 560 704) pkSeed seeded1 (fun level level_inside =>
+      path_is level (by simpa using level_inside)))
+  rintro ⟨treeRoot, hashes2⟩ ⟨treeRoot_is, seeded2⟩
+  simp only [uncurry_apply_pair]
+  dsimp only at treeRoot_is seeded2
+  rw [leafKey_is, ← Xmss.xmssPublicKey_is_a_climb] at treeRoot_is
+  apply WP.spec_bind (low_bits_spec treeIndex)
+  intro nextLeaf nextLeaf_is
+  step as ⟨ nextTree, nextTree_is ⟩
+  have nextTree_value : nextTree.val = treeIndex.val / 2 ^ 9 := by
+    rw [nextTree_is, height, Nat.shiftRight_eq_div_pow]
+  step as ⟨ nextLayer, nextLayer_is ⟩
+  exact ⟨_, rfl, seeded2, treeRoot_is, nextTree_value, nextLeaf_is, nextLayer_is⟩
+
 /-- What each layer keeps true: the layers left to climb lead to the same root. -/
 def SameRoot (signature pkSeed root : List Nat)
     (current : tweakable.TweakableHash × Array Std.U8 16#usize × Std.U64 × Std.U32 × Std.U8) : Prop :=
@@ -72,7 +149,6 @@ theorem hypertree_root_spec (hashes : tweakable.TweakableHash) (layers : Slice S
         treeIndex.val leafIndex.val ∧
       Seeded result.2 pkSeed ⦄ := by
   have layer_total := layer_count
-  have height := tree_height
   unfold verify.hypertree_root verify.hypertree_root_loop
   apply loop.spec_decr_nat (fun current => 5 - current.2.2.2.2.val)
     (SameRoot (byteValues layers.val) pkSeed
@@ -81,80 +157,26 @@ theorem hypertree_root_spec (hashes : tweakable.TweakableHash) (layers : Slice S
     unfold SameRoot at same_root
     dsimp only at same_root
     obtain ⟨layer_low, current_seeded, root_is⟩ := same_root
-    unfold verify.hypertree_root_loop.body
-    dsimp only
-    split
-    · rename_i below
-      have inside : layer.val < 5 := by
-        have : layer.val < params.SPHX_LAYER_COUNT.val := below
-        omega
-      have wide : (core.convert.num.FromUsizeU8.from layer).val = layer.val := by simp
-      simp only [lift, bind_ok]
-      apply WP.spec_bind layer_size_spec
-      intro layerSize layerSize_is
-      apply WP.spec_bind (Usize.mul_spec (x := layerSize) (y := core.convert.num.FromUsizeU8.from layer)
-        (by rw [layerSize_is, wide]; scalar_tac))
-      intro firstByte firstByte_is
-      rw [layerSize_is, wide] at firstByte_is
-      apply WP.spec_bind chains_size_spec
-      intro chainsSize chainsSize_is
-      apply WP.spec_bind (Usize.add_spec (x := firstByte) (y := chainsSize) (by scalar_tac))
-      intro pathOffset pathOffset_is
-      apply WP.spec_bind (read_range layers firstByte pathOffset (by omega) (by omega))
-      rintro chainBytes ⟨chainBytes_length, chainBytes_are⟩
-      apply WP.spec_bind (hash_values_spec 35#usize chainBytes (by
-        have : (35#usize : Std.Usize).val = 35 := rfl
-        omega))
-      intro chainValues chainValues_are
-      apply WP.spec_bind (Usize.add_spec (x := firstByte) (y := layerSize) (by scalar_tac))
-      intro layerEnd layerEnd_is
-      apply WP.spec_bind (read_range layers pathOffset layerEnd (by omega) (by omega))
-      rintro pathBytes ⟨pathBytes_length, pathBytes_are⟩
-      apply WP.spec_bind (hash_values_spec 9#usize pathBytes (by
-        have : (9#usize : Std.Usize).val = 9 := rfl
-        omega))
-      intro path path_is
-      -- The bytes of the layer, where the BIP cuts them.
-      have first_at : firstByte.val = layer.val * 704 + 0 := by omega
-      have path_at : pathOffset.val = layer.val * 704 + 560 := by omega
-      have end_at : layerEnd.val = layer.val * 704 + 704 := by omega
-      set layerSignature := slice (byteValues layers.val) (layer.val * 704) ((layer.val + 1) * 704) with layerSignature_is
-      have chainBytes_value : byteValues chainBytes.val = slice layerSignature 0 560 := by
-        rw [chainBytes_are, layerSignature_is, Fors.slice_of_slice _ _ _ _ _ (by omega), slice, first_at, path_at]
-      have pathBytes_value : byteValues pathBytes.val = slice layerSignature 560 704 := by
-        rw [pathBytes_are, layerSignature_is, Fors.slice_of_slice _ _ _ _ _ (by omega), slice, path_at, end_at]
-      rw [chainBytes_value] at chainValues_are
-      rw [pathBytes_value] at path_is
-      apply WP.spec_bind (WotsTw.wots_tw_public_key_from_signature_spec currentHashes chainValues message _
-        (slice layerSignature 0 560) pkSeed current_seeded (fun chain chain_inside =>
-          chainValues_are chain (by simpa using chain_inside)))
-      rintro ⟨leafKey, hashes1⟩ ⟨leafKey_is, seeded1⟩
-      simp only [uncurry_apply_pair]
-      dsimp only at leafKey_is seeded1
-      apply WP.spec_bind (Xmss.xmss_root_from_leaf_spec hashes1 leafKey currentLeaf _ path
-        (slice layerSignature 560 704) pkSeed seeded1 (fun level level_inside =>
-          path_is level (by simpa using level_inside)))
-      rintro ⟨treeRoot, hashes2⟩ ⟨treeRoot_is, seeded2⟩
-      simp only [uncurry_apply_pair]
-      dsimp only at treeRoot_is seeded2
-      rw [leafKey_is, ← Xmss.xmssPublicKey_is_a_climb] at treeRoot_is
-      apply WP.spec_bind (low_bits_spec currentTree)
-      intro nextLeaf nextLeaf_is
-      step as ⟨ nextTree, nextTree_is ⟩
-      have nextTree_value : nextTree.val = currentTree.val / 2 ^ 9 := by
-        rw [nextTree_is, height, Nat.shiftRight_eq_div_pow]
-      step as ⟨ nextLayer, nextLayer_is ⟩
+    by_cases inside : layer.val < 5
+    · apply WP.spec_mono (layer_spec currentHashes layers message currentTree currentLeaf layer pkSeed current_seeded
+        layers_length inside)
+      rintro _ ⟨⟨nextHashes, treeRoot, nextTree, nextLeaf, nextLayer⟩, rfl, next_seeded, treeRoot_is, nextTree_is,
+        nextLeaf_is, nextLayer_is⟩
+      dsimp only at next_seeded treeRoot_is nextTree_is nextLeaf_is nextLayer_is ⊢
       refine ⟨?_, by omega⟩
       unfold SameRoot
       dsimp only
-      refine ⟨by omega, seeded2, ?_⟩
-      rw [← root_is, show 5 - layer.val = (5 - nextLayer.val) + 1 by omega, treeRoot_is, nextLeaf_is, nextTree_value,
+      refine ⟨by omega, next_seeded, ?_⟩
+      rw [← root_is, show 5 - layer.val = (5 - nextLayer.val) + 1 by omega, treeRoot_is, nextLeaf_is, nextTree_is,
         nextLayer_is]
       rfl
-    · rename_i not_below
-      have all : layer.val = 5 := by
-        have : ¬ layer.val < params.SPHX_LAYER_COUNT.val := not_below
+    · have all : layer.val = 5 := by omega
+      have not_below : ¬ layer < params.SPHX_LAYER_COUNT := by
+        change ¬ layer.val < params.SPHX_LAYER_COUNT.val
         omega
+      unfold verify.hypertree_root_loop.body
+      dsimp only
+      rw [ite_eq_right not_below]
       simp only [WP.spec_ok]
       rw [all] at root_is
       exact ⟨root_is, current_seeded⟩

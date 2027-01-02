@@ -2,16 +2,19 @@
 Copyright (c) 2026 Mounir R'Quiba. MIT license, see LICENSE. https://bitcoin2050.org
 
 The verification of every signature (`src/verify.rs`), as Aeneas translated it: the path without state, then both
-paths joined. The crate accepts exactly what `shrincs_verify` of BIP 363 accepts, whatever the bytes.
+paths joined. The crate accepts exactly what `shrincs_verify` of BIP 363 accepts, whatever the bytes, and tells how many
+blocks SHA-256 compressed.
 -/
 import ShrincsProofs.Rust.StatelessSignature
 import ShrincsProofs.Rust.Verify
+import ShrincsProofs.Rust.VerifyCounts
 
 open Aeneas Aeneas.Std Result
 open ShrincsProofs.Spec ShrincsProofs.Spec.Sha256 ShrincsProofs.Rust.Copies ShrincsProofs.Rust.Addresses
 open ShrincsProofs.Rust.TweakableHashes ShrincsProofs.Rust.HashValues ShrincsProofs.Rust.MessageDigest
 open ShrincsProofs.Rust.Signature ShrincsProofs.Rust.StatelessDigest ShrincsProofs.Rust.StatelessSignature
-open ShrincsProofs.Rust.Verify
+open ShrincsProofs.Rust.Returned ShrincsProofs.Rust.StreamCounts ShrincsProofs.Rust.Verify
+open ShrincsProofs.Rust.VerifyCounts
 
 namespace ShrincsProofs.Rust.VerifyEvery
 
@@ -100,10 +103,6 @@ theorem decode_stateless_signature_spec (signatureBytes : Slice Std.U8)
 
 /-! ## The verification of the BIP -/
 
-theorem slice_after_first (bytes : List Nat) (first last : Nat) :
-    slice (bytes.drop 1) first last = slice bytes (1 + first) (1 + last) := by
-  rw [slice, slice, List.drop_drop, Nat.add_sub_add_left]
-
 /-- `slh_dsa_verify` on what follows the indicator byte. -/
 theorem slhDsaVerify_iff (message bytes context pkSeed slRoot sfRoot : List Nat) (some_there : 0 < bytes.length) :
     slhDsaVerify (sfRoot ++ message) (bytes.drop 1) context pkSeed slRoot = true ↔ bytes.length = 5777 ∧
@@ -132,8 +131,9 @@ theorem verdict_without_state_spec (hashes : tweakable.TweakableHash) (view : si
       let bound ← message_digest.BoundMessage.new boundContext key.stateful_root message
       let (refusal, lastHashes) ← verify.verify_stateless hashes view bound key
       verify.verdict verify.SignatureKind.Stateless refusal lastHashes) ⦃ answer =>
-        Accepts answer ↔ slhDsaVerify (byteValues key.stateful_root.val ++ byteValues message.val) (bytes.drop 1)
-          (byteValues context.val) (byteValues key.public_seed.val) (byteValues key.stateless_root.val) = true ⦄ := by
+        (Accepts answer ↔ slhDsaVerify (byteValues key.stateful_root.val ++ byteValues message.val) (bytes.drop 1)
+          (byteValues context.val) (byteValues key.public_seed.val) (byteValues key.stateless_root.val) = true) ∧
+        ∀ verified, answer = core.result.Result.Ok verified → verified.kind = verify.SignatureKind.Stateless ⦄ := by
   apply WP.spec_bind (bound_message_spec boundContext _ context message short same_context length_byte allowed)
   rintro bound ⟨bound_is, bound_length⟩
   apply WP.spec_bind (verify_stateless_spec hashes view bound key _ seeded cut (by omega))
@@ -141,7 +141,8 @@ theorem verdict_without_state_spec (hashes : tweakable.TweakableHash) (view : si
   simp only [uncurry_apply_pair]
   dsimp only at refusal_is
   apply WP.spec_mono (verdict_spec _ refusal lastHashes)
-  intro answer answer_is_verdict
+  rintro answer ⟨answer_is_verdict, kind_is⟩
+  refine ⟨?_, kind_is⟩
   rw [answer_is_verdict, refusal_is, bound_is, slhDsaVerify_iff _ _ _ _ _ _ (by omega)]
   exact ⟨fun leads => ⟨exact_length, leads⟩, fun both => both.2⟩
 
@@ -174,13 +175,14 @@ theorem is_message_too_long_spec (length : Std.U64) :
   rw [← longest_is]
   exact Iff.rfl
 
-/-- **The crate accepts a signature exactly when `shrincs_verify` of BIP 363 does**: for every key, every context, every
-message the BIP allows, and every string of bytes given as a signature. -/
-theorem verify_signature_spec (chosenEngine : engine.Sha256Engine)
+/-- The crate accepts a signature exactly when `shrincs_verify` of BIP 363 does, and says which kind it is: what
+`verify_signature_spec` says, apart from the number of compressions. -/
+theorem verify_signature_kind (chosenEngine : engine.Sha256Engine)
     (message signatureBytes context publicKey : Slice Std.U8) (allowed : message.length ≤ 2 ^ 61 - 384) :
     verify.verify_with_engine chosenEngine message signatureBytes context publicKey ⦃ answer =>
-      Accepts answer ↔ shrincsVerify (byteValues message.val) (byteValues signatureBytes.val) (byteValues context.val)
-        (byteValues publicKey.val) = true ⦄ := by
+      (Accepts answer ↔ shrincsVerify (byteValues message.val) (byteValues signatureBytes.val) (byteValues context.val)
+        (byteValues publicKey.val) = true) ∧
+      ∀ verified, answer = core.result.Result.Ok verified → KindIs (byteValues signatureBytes.val) verified.kind ⦄ := by
   have context_length : (byteValues context.val).length = context.length := byteValues_length context.val
   have key_length : (byteValues publicKey.val).length = publicKey.length := byteValues_length publicKey.val
   have signature_length : (byteValues signatureBytes.val).length = signatureBytes.length :=
@@ -251,8 +253,12 @@ theorem verify_signature_spec (chosenEngine : engine.Sha256Engine)
             simp only [bind_ok]
             apply WP.spec_bind (new_spec _ key.public_seed)
             intro hashes seeded
-            exact verdict_without_state_spec hashes view boundContext key context message _ seeded
-              (by rw [signature_length, exact_length]) cut short context_bytes length_byte allowed
+            apply WP.spec_mono (verdict_without_state_spec hashes view boundContext key context message _ seeded
+              (by rw [signature_length, exact_length]) cut short context_bytes length_byte allowed)
+            rintro answer ⟨accepts, kind_is⟩
+            refine ⟨accepts, fun verified told => ?_⟩
+            rw [kind_is verified told]
+            exact stateless
       · apply WP.spec_bind (decode_signature_spec signatureBytes stateless)
         intro decoded decoded_is
         cases decoded with
@@ -278,17 +284,115 @@ theorem verify_signature_spec (chosenEngine : engine.Sha256Engine)
             simp only [bind_ok]
             apply WP.spec_bind (new_spec _ key.public_seed)
             intro hashes seeded
-            exact verdict_with_state_spec hashes view boundContext key context message _ indicator seeded there
-              well_formed cut short context_bytes length_byte allowed
+            apply WP.spec_mono (verdict_with_state_spec hashes view boundContext key context message _ indicator seeded
+              there well_formed cut short context_bytes length_byte allowed)
+            rintro answer ⟨accepts, kind_is⟩
+            refine ⟨accepts, fun verified told => ?_⟩
+            rw [kind_is verified told]
+            exact ⟨by rw [there, cut.height], by rw [cut.height]; exact not_stateless⟩
 
-/-- The same for `verify`, which chooses the engine itself: in the default build of the crate, the one read here, it
-takes the portable one. -/
-theorem verify_spec (message signatureBytes context publicKey : Slice Std.U8) (allowed : message.length ≤ 2 ^ 61 - 384) :
-    verify.verify message signatureBytes context publicKey ⦃ answer =>
+/-- **The number of compressions told with an accepted signature** is that of the blocks that SHA-256 compresses for the
+hashes of the BIP. -/
+theorem verify_signature_compressions {chosenEngine : engine.Sha256Engine}
+    {message signatureBytes context publicKey : Slice Std.U8} (allowed : message.length ≤ 2 ^ 61 - 384)
+    {verified : verify.Verified}
+    (returned : verify.verify_with_engine chosenEngine message signatureBytes context publicKey
+      = ok (core.result.Result.Ok verified)) :
+    verified.compressions.val = verificationCompressions (byteValues message.val) (byteValues signatureBytes.val)
+      (byteValues context.val) (byteValues publicKey.val) := by
+  unfold verify.verify_with_engine at returned
+  simp only [lift, bind_ok] at returned
+  obtain ⟨tooLong, _, returned⟩ := first_part returned
+  split at returned
+  · simp at returned
+  obtain ⟨checked, checked_is, returned⟩ := first_part returned
+  have context_is := kept (context_new_spec context) checked_is
+  cases checked with
+  | none => simp at returned
+  | some boundContext =>
+  have short : context.length ≤ 255 := by
+    by_contra too_long
+    rw [ite_eq_right too_long] at context_is
+    cases context_is
+  rw [ite_eq_left short] at context_is
+  obtain ⟨_, same_context, context_bytes, length_byte⟩ := context_is
+  cases same_context
+  obtain ⟨read, read_is, returned⟩ := first_part returned
+  have key_is := kept (from_bytes_spec publicKey) read_is
+  cases read with
+  | Err refusal => simp at returned
+  | Ok key =>
+  obtain ⟨_, seed_is, stateless_is, stateful_is⟩ := key_is
+  obtain ⟨decoded, decoded_is, returned⟩ := first_part returned
+  cases decoded with
+  | Err cause => simp at returned
+  | Ok view =>
+  obtain ⟨hashing, hashing_is, returned⟩ := first_part returned
+  have from_zero : hashing.compressions.val = 0 := by
+    unfold engine.HashEngine.new at hashing_is
+    rw [Result.ok.injEq] at hashing_is
+    rw [← hashing_is]
+    rfl
+  obtain ⟨hashes, hashes_are, returned⟩ := first_part returned
+  have seeded := kept (new_spec hashing key.public_seed) hashes_are
+  have seed_counted := new_counted hashes_are
+  by_cases stateless : (byteValues signatureBytes.val)[0]? = some 255
+  · have view_is := kept (decode_stateless_signature_spec signatureBytes stateless) decoded_is
+    cases view with
+    | Stateful other => exact absurd view_is (by simp)
+    | Stateless view =>
+    obtain ⟨bound, bound_returned, returned⟩ := first_part returned
+    obtain ⟨bound_is, bound_short⟩ := kept (bound_message_spec boundContext _ context message short context_bytes
+      length_byte allowed) bound_returned
+    obtain ⟨⟨refusal, last⟩, last_is, returned⟩ := first_part returned
+    have counted := verify_stateless_counted seeded view_is.2 (by omega) last_is
+    rw [(verdict_told returned).2, told_exactly from_zero seed_counted counted (statelessBlocks_low _ _ _ _ (by omega)),
+      verificationCompressions, List.getD_eq_getElem?_getD, stateless, bound_is, seed_is, stateless_is, stateful_is]
+    rfl
+  · have view_is := kept (decode_signature_spec signatureBytes stateless) decoded_is
+    cases view with
+    | Stateless other => exact absurd view_is (by simp)
+    | Stateful view =>
+    obtain ⟨indicator, there, _, cut⟩ := view_is
+    have not_stateless : ¬ indicator = fxmssHeight := fun same => stateless (by rw [there, same]; rfl)
+    obtain ⟨bound, bound_returned, returned⟩ := first_part returned
+    obtain ⟨bound_is, bound_short⟩ := kept (bound_message_spec boundContext _ context message short context_bytes
+      length_byte allowed) bound_returned
+    obtain ⟨⟨refusal, last⟩, last_is, returned⟩ := first_part returned
+    obtain ⟨rfl, count_is⟩ := verdict_told returned
+    have counted := verify_stateful_counted (by rw [cut.path_length, cut.height]) last_is
+    rw [count_is, told_exactly from_zero seed_counted counted (statefulBlocks_low _ _ (by omega) (by omega)),
+      verificationCompressions, List.getD_eq_getElem?_getD, there, cut.height, bound_is, stateless_is]
+    simp only [Option.getD_some, ite_eq_right not_stateless]
+    rfl
+
+/-- **The crate accepts a signature exactly when `shrincs_verify` of BIP 363 does, says which kind it is, and how many
+blocks SHA-256 compressed**: for every key, every context, every message the BIP allows, and every string of bytes given
+as a signature. -/
+theorem verify_signature_spec (chosenEngine : engine.Sha256Engine)
+    (message signatureBytes context publicKey : Slice Std.U8) (allowed : message.length ≤ 2 ^ 61 - 384) :
+    verify.verify_with_engine chosenEngine message signatureBytes context publicKey ⦃ answer =>
+      (Accepts answer ↔ shrincsVerify (byteValues message.val) (byteValues signatureBytes.val) (byteValues context.val)
+        (byteValues publicKey.val) = true) ∧
+      ∀ verified, answer = core.result.Result.Ok verified → KindIs (byteValues signatureBytes.val) verified.kind ∧
+        verified.compressions.val = verificationCompressions (byteValues message.val) (byteValues signatureBytes.val)
+          (byteValues context.val) (byteValues publicKey.val) ⦄ := by
+  apply WP.spec_mono (with_its_answer
+    (verify_signature_kind chosenEngine message signatureBytes context publicKey allowed))
+  rintro answer ⟨⟨accepts, kind_is⟩, returned⟩
+  refine ⟨accepts, fun verified told => ⟨kind_is verified told, ?_⟩⟩
+  rw [told] at returned
+  exact verify_signature_compressions allowed returned
+
+/-! ## The verdict alone -/
+
+/-- The first half of `verify_signature_spec`: accepted or refused, as the BIP says. -/
+theorem verify_signature_verdict (chosenEngine : engine.Sha256Engine)
+    (message signatureBytes context publicKey : Slice Std.U8) (allowed : message.length ≤ 2 ^ 61 - 384) :
+    verify.verify_with_engine chosenEngine message signatureBytes context publicKey ⦃ answer =>
       Accepts answer ↔ shrincsVerify (byteValues message.val) (byteValues signatureBytes.val) (byteValues context.val)
-        (byteValues publicKey.val) = true ⦄ := by
-  unfold verify.verify engine.Sha256Engine.fastest engine.Sha256Engine.portable
-  simp only [bind_ok]
-  exact verify_signature_spec _ message signatureBytes context publicKey allowed
+        (byteValues publicKey.val) = true ⦄ :=
+  WP.spec_mono (verify_signature_spec chosenEngine message signatureBytes context publicKey allowed)
+    fun _ answered => answered.1
 
 end ShrincsProofs.Rust.VerifyEvery

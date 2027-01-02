@@ -4,6 +4,7 @@ Copyright (c) 2026 Mounir R'Quiba. MIT license, see LICENSE. https://bitcoin2050
 The digest a stateless signature signs (`src/message_digest.rs`), as Aeneas translated it: `H_msg_sl` of the BIP,
 then `slh_dsa_digest_message`, which cuts it into the FORS digest, the index of a tree and the index of a leaf.
 -/
+import ShrincsProofs.Rust.ForsIndexes
 import ShrincsProofs.Rust.HashValues
 import ShrincsProofs.Rust.MessageDigest
 import ShrincsProofs.Rust.Signature
@@ -71,14 +72,6 @@ theorem stateless_message_digest_spec (hashing : engine.HashEngine) (key : messa
 
 theorem layer_count : params.SPHX_LAYER_COUNT.val = 5 := by simp [params.SPHX_LAYER_COUNT]
 theorem tree_height : params.SPHX_XMSS_HEIGHT.val = 9 := by simp [params.SPHX_XMSS_HEIGHT]
-theorem fors_height : params.SPHX_FORS_HEIGHT.val = 13 := by simp [params.SPHX_FORS_HEIGHT]
-theorem fors_count : params.SPHX_FORS_COUNT.val = 10 := by simp [params.SPHX_FORS_COUNT]
-
-/-- A 32-bit number read as an index of memory. -/
-theorem small_cast (value : Std.U32) (small : value.val < 2 ^ 16) : (UScalar.cast .Usize value).val = value.val := by
-  have wide : 65535 < 2 ^ UScalarTy.Usize.numBits := by simpa using (65535#usize : Std.Usize).hBounds
-  rw [UScalar.cast_val_eq]
-  exact Nat.mod_eq_of_lt (by omega)
 
 theorem tree_index_bits_spec : params.SPHX_TREE_INDEX_BITS ⦃ bits => bits.val = 36 ⦄ := by
   have layers := layer_count

@@ -4,13 +4,14 @@ Copyright (c) 2026 Mounir R'Quiba. MIT license, see LICENSE. https://bitcoin2050
 The public key that a WOTS+C signature gives (`src/wots.rs`), as Aeneas translated it: `wots_c_pubkey_from_sig` of
 the BIP, refusals included.
 -/
+import ShrincsProofs.Rust.EngineKeys
 import ShrincsProofs.Rust.HashValues
 import ShrincsProofs.Rust.Checksums
 
 open Aeneas Aeneas.Std Result
 open ShrincsProofs.Spec ShrincsProofs.Spec.Sha256 ShrincsProofs.Rust.Copies ShrincsProofs.Rust.Addresses
 open ShrincsProofs.Rust.TweakableHashes ShrincsProofs.Rust.ChainOrder ShrincsProofs.Rust.Chains
-open ShrincsProofs.Rust.HashValues
+open ShrincsProofs.Rust.HashValues ShrincsProofs.Rust.Returned ShrincsProofs.Rust.WholeKeys
 
 namespace ShrincsProofs.Rust.WotsC
 
@@ -72,6 +73,25 @@ theorem remaining_steps_spec {CHAINS : Std.Usize} (starts : Array Std.U8 CHAINS)
       exact written
   · exact ⟨by simp, fun chain below => absurd below (by simp)⟩
 
+/-- The walk of a verification: one key, whose chains go from their start to their end. -/
+theorem one_key_of_starts {CHAINS : Std.Usize} {starts stepCounts : Array Std.U8 CHAINS} (keyAddress : address.Address)
+    (chainsPerKey : Std.Usize) (few_chains : CHAINS.val ≤ 256) (enough : CHAINS.val ≤ chainsPerKey.val)
+    (start_low : ∀ chain, (byteValues starts.val).getD chain 0 ≤ 15)
+    (stepCounts_are : ∀ chain, chain < CHAINS.val →
+      (byteValues stepCounts.val).getD chain 0 = 15 - (byteValues starts.val).getD chain 0) :
+    OneKey {
+      key_addresses := Array.to_slice (Array.make 1#usize [keyAddress])
+      chains_per_key := chainsPerKey
+      start_indexes := Array.to_slice starts
+      step_counts := Array.to_slice stepCounts
+      secrecy := chains.Secrecy.Public } keyAddress CHAINS.val := by
+  refine ⟨by simp [Array.to_slice], enough, by simp [Array.to_slice], by simp [Array.to_slice], few_chains,
+    fun chain inside => ?_⟩
+  have low := start_low chain
+  have left := stepCounts_are chain inside
+  simp only [startOf, stepsOf, to_slice_values]
+  omega
+
 /-! ## The public key of a signature -/
 
 /-- The bytes of a WOTS+C signature: its counter, then its chain values. -/
@@ -106,7 +126,31 @@ theorem wots_c_public_key_from_signature_spec (hashes : tweakable.TweakableHash)
           leaf.height.val leaf.index.val ⦄ := by
   have chain_count : params.WOTS_C_CHAIN_COUNT.val = 32 := by simp [params.WOTS_C_CHAIN_COUNT]
   have last_index : params.WOTS_C_CHAIN_LAST_INDEX.val = 15 := by simp [params.WOTS_C_CHAIN_LAST_INDEX]
-  unfold wots.wots_c_public_key_from_signature
+  rcases KeySteps.wots_c_steps hashes signature messageDigest leaf with steps_are |
+    ⟨grindAddress, grindHash, hashes1, starts, key, after, address_is, hash_is, starts_are, given, ⟨same_state, _⟩, key_is⟩
+  swap
+  · have grindAddress_is := kept (wots_c_grind_spec leaf) address_is
+    obtain ⟨grindHash_is, seeded1⟩ :=
+      kept (grind_hash_spec hashes grindAddress messageDigest signature.counter pkSeed seeded) hash_is
+    have found_is := kept (Checksums.wots_c_constant_sum_indexes_spec grindHash) starts_are
+    dsimp only at grindHash_is seeded1
+    change some (byteValues starts.val) = wotsCConstantSumIndexes (byteValues grindHash.val) at found_is
+    rw [grindHash_is, grindAddress_is] at found_is
+    have mapped : wotsCMapDigest pkSeed (byteValues messageDigest.val) leaf.height.val leaf.index.val
+        (fromBytes (slice (wotsCSignatureBytes signature) 0 2)) = some (byteValues starts.val) := by
+      rw [counter_of_signature, wotsCMapDigest, ← found_is]
+    rw [given, WP.spec_ok]
+    refine ⟨⟨seeded1.1, by rw [same_state]; exact seeded1.2⟩, ?_⟩
+    rw [wotsCPublicKeyFromSignature, mapped]
+    simp only [Option.map_some, Option.some.injEq]
+    rw [key_is, seeded1.2]
+    have bytes_length : (byteValues signature.chain_values.val).length = 512 := byteValues_array_length _
+    refine (keyOfSignature_seeded pkSeed _ _ seeded.1 (by simp [wotsCHashAddress, packAddress, bigEndian_length]) _ _ _
+      (fun chain inside => by rw [slice, List.length_take, List.length_drop, bytes_length]; omega)).trans ?_
+    refine congrArg (fun tips => tweakableHash pkSeed _ (List.flatten tips)) (List.map_congr_left fun chain _ => ?_)
+    rw [value_of_signature, show 15 = chainLastIndex from rfl, walked_is_wotsCChainIter]
+  rw [steps_are]
+  unfold KeySteps.cKeySteps
   apply WP.spec_bind (wots_c_grind_spec leaf)
   intro grindAddress grindAddress_is
   apply WP.spec_bind (grind_hash_spec hashes grindAddress messageDigest signature.counter pkSeed seeded)
@@ -130,6 +174,7 @@ theorem wots_c_public_key_from_signature_spec (hashes : tweakable.TweakableHash)
   | some starts =>
     have start_low : ∀ chain, (byteValues starts.val).getD chain 0 ≤ 15 := by
       rw [Option.map_some, wotsCConstantSumIndexes] at found_is
+      dsimp only at found_is
       split at found_is
       · rw [Option.some.injEq] at found_is
         intro chain
@@ -167,14 +212,9 @@ theorem wots_c_public_key_from_signature_spec (hashes : tweakable.TweakableHash)
       fun chain inside => by
         simp only [stepsOf, walk_is, to_slice_values]
         exact stepCounts_are chain (by simpa using inside)
-    have one_key : OneKey walk keyAddress 32 := by
-      refine ⟨by simp [walk_is, Array.to_slice], ?_, by simp [walk_is, Array.to_slice],
-        by simp [walk_is, Array.to_slice], by omega, fun chain inside => ?_⟩
-      · simp only [walk_is, chain_count]
-        omega
-      · have := start_low chain
-        rw [starts_read, steps_read chain inside]
-        omega
+    have one_key : OneKey walk keyAddress 32 :=
+      one_key_of_starts keyAddress params.WOTS_C_CHAIN_COUNT (by simp) (by rw [chain_count]; simp) start_low
+        stepCounts_are
     apply WP.spec_bind (walk_public_chains_spec (CAPACITY := 35#usize) walk keyAddress 32 one_key pkSeed
       (Array.to_slice firstValues) (by simp [Array.to_slice]) (by simp) hashes1 seeded1)
     rintro ⟨hashes2, tips⟩ ⟨seeded2, tips_length, tips_are⟩

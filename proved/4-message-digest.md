@@ -22,8 +22,8 @@ Each link leads to the line where the theorem is stated.
 | The place of the leaf, written in bytes | `message_digest::encode_leaf_position`<br>[encode_leaf_position_spec](../ShrincsProofs/Rust/MessageDigest.lean#L92) | `shrincs_encode_leaf_position`<br>[body_encode_leaf_position](../c/proofs/VerifMessageDigest.v#L13) |
 | The digest | `message_digest::stateful_message_digest`<br>[stateful_message_digest_spec](../ShrincsProofs/Rust/MessageDigest.lean#L142) | `shrincs_stateful_message_digest`<br>[body_stateful_message_digest](../c/proofs/VerifMessageDigest.v#L339) |
 | **Without state** | | |
-| The digest | `message_digest::stateless_message_digest`<br>[stateless_message_digest_spec](../ShrincsProofs/Rust/StatelessDigest.lean#L22) | `shrincs_stateless_message_digest`<br>[body_stateless_message_digest](../c/proofs/VerifStatelessDigest.v#L30) |
-| The digest cut into FORS bytes, tree and leaf | `message_digest::split_stateless_digest`<br>[split_stateless_digest_spec](../ShrincsProofs/Rust/StatelessDigest.lean#L194) | `shrincs_split_stateless_digest`<br>[body_split_stateless_digest](../c/proofs/VerifStatelessDigest.v#L163) |
+| The digest | `message_digest::stateless_message_digest`<br>[stateless_message_digest_spec](../ShrincsProofs/Rust/StatelessDigest.lean#L23) | `shrincs_stateless_message_digest`<br>[body_stateless_message_digest](../c/proofs/VerifStatelessDigest.v#L30) |
+| The digest cut into FORS bytes, tree and leaf | `message_digest::split_stateless_digest`<br>[split_stateless_digest_spec](../ShrincsProofs/Rust/StatelessDigest.lean#L187) | `shrincs_split_stateless_digest`<br>[body_split_stateless_digest](../c/proofs/VerifStatelessDigest.v#L163) |
 
 ## Exactly what they say
 

@@ -71,6 +71,11 @@ def CutAsSlhDsa (bytes : List Nat) (view : signature.StatelessSignature) : Prop 
     byteValues view.fors_trees.bytes.val = slice bytes 17 2257 ∧ view.fors_trees.bytes.length = 2240 ∧
     byteValues view.layers.val = slice bytes 2257 5777 ∧ view.layers.length = 3520
 
+/-- The same bytes, counted after the indicator byte. -/
+theorem slice_after_first (bytes : List Nat) (first last : Nat) :
+    slice (bytes.drop 1) first last = slice bytes (1 + first) (1 + last) := by
+  rw [slice, slice, List.drop_drop, Nat.add_sub_add_left]
+
 /-- **`decode_stateless` refuses every length but 5,777 bytes, and cuts them where the BIP does.** -/
 theorem decode_stateless_spec (signatureBytes : Slice Std.U8) :
     signature.decode_stateless signatureBytes ⦃ result =>

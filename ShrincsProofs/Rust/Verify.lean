@@ -291,9 +291,17 @@ theorem verifyStateful_iff (message bytes context pkSeed slRoot sfRoot : List Na
 def Accepts (answer : core.result.Result verify.Verified verify.VerifyError) : Prop :=
   ∃ verified, answer = core.result.Result.Ok verified
 
+/-- What the crate calls an accepted signature is what its first byte says: 255 for one without state; for one with
+state, the height of its leaf. -/
+def KindIs (signature : List Nat) (kind : verify.SignatureKind) : Prop :=
+  match kind with
+  | verify.SignatureKind.Stateful leafHeight => signature[0]? = some leafHeight.val ∧ leafHeight.val ≠ 255
+  | verify.SignatureKind.Stateless => signature[0]? = some 255
+
 theorem verdict_spec (kind : verify.SignatureKind) (refusal : Option verify.VerifyError)
     (hashes : tweakable.TweakableHash) :
-    verify.verdict kind refusal hashes ⦃ answer => Accepts answer ↔ refusal = none ⦄ := by
+    verify.verdict kind refusal hashes ⦃ answer => (Accepts answer ↔ refusal = none) ∧
+      ∀ verified, answer = core.result.Result.Ok verified → verified.kind = kind ⦄ := by
   unfold verify.verdict tweakable.TweakableHash.compressions engine.HashEngine.impl.compressions
   cases refusal with
   | none => simp [Accepts]
@@ -317,7 +325,8 @@ theorem bound_message_spec (boundContext : message_digest.Context) (boundRoot : 
   simp only [List.length_append, bigEndian_length, root_length, message_length, context_length]
   omega
 
-/-- The path with state, once the signature is cut: the verdict is that of the BIP. -/
+/-- The path with state, once the signature is cut: the verdict is that of the BIP, and the height told is that of the
+leaf. -/
 theorem verdict_with_state_spec (hashes : tweakable.TweakableHash) (view : signature.StatefulSignature)
     (boundContext : message_digest.Context) (key : verify.PublicKey) (context message : Slice Std.U8)
     (bytes : List Nat) (indicator : Nat) (seeded : Seeded hashes (byteValues key.public_seed.val))
@@ -329,8 +338,10 @@ theorem verdict_with_state_spec (hashes : tweakable.TweakableHash) (view : signa
       let bound ← message_digest.BoundMessage.new boundContext key.stateless_root message
       let (refusal, lastHashes) ← verify.verify_stateful hashes view bound key
       verify.verdict (verify.SignatureKind.Stateful view.leaf.height) refusal lastHashes) ⦃ answer =>
-        Accepts answer ↔ verifyStateful (byteValues message.val) bytes (byteValues context.val)
-          (byteValues key.public_seed.val) (byteValues key.stateless_root.val) (byteValues key.stateful_root.val) = true ⦄ := by
+        (Accepts answer ↔ verifyStateful (byteValues message.val) bytes (byteValues context.val)
+          (byteValues key.public_seed.val) (byteValues key.stateless_root.val) (byteValues key.stateful_root.val) = true) ∧
+        ∀ verified, answer = core.result.Result.Ok verified →
+          verified.kind = verify.SignatureKind.Stateful view.leaf.height ⦄ := by
   apply WP.spec_bind (bound_message_spec boundContext _ context message short same_context length_byte allowed)
   rintro bound ⟨bound_is, bound_length⟩
   apply WP.spec_bind (verify_stateful_spec hashes view bound key _ seeded cut.wots cut.path
@@ -339,7 +350,8 @@ theorem verdict_with_state_spec (hashes : tweakable.TweakableHash) (view : signa
   simp only [uncurry_apply_pair]
   dsimp only at refusal_is
   apply WP.spec_mono (verdict_spec _ refusal lastHashes)
-  intro answer answer_is_verdict
+  rintro answer ⟨answer_is_verdict, kind_is⟩
+  refine ⟨?_, kind_is⟩
   rw [answer_is_verdict, refusal_is, verifyStateful_iff _ _ _ _ _ _ indicator there]
   unfold LeadsToTheRoot
   rw [cut.height, cut.index, cut.randomizer, bound_is]

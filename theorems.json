@@ -1,12 +1,22 @@
 {
   "rust": {
+    "translated_files": [
+      "Crate.lean"
+    ],
     "modules": [
       "ShrincsProofs.Rust.Base2b",
       "ShrincsProofs.Rust.Checksums",
       "ShrincsProofs.Rust.Sha256",
+      "ShrincsProofs.Rust.Loops",
+      "ShrincsProofs.Rust.PortableEngine",
+      "ShrincsProofs.Rust.KeySteps",
+      "ShrincsProofs.Rust.EngineKeys",
+      "ShrincsProofs.Rust.ForsIndexes",
+      "ShrincsProofs.Rust.Engine",
       "ShrincsProofs.Rust.Sha256Stream",
       "ShrincsProofs.Rust.Addresses",
       "ShrincsProofs.Rust.TweakableHashes",
+      "ShrincsProofs.Rust.HashedTogether",
       "ShrincsProofs.Rust.HashValues",
       "ShrincsProofs.Rust.MessageDigest",
       "ShrincsProofs.Rust.ChainOrder",
@@ -22,7 +32,14 @@
       "ShrincsProofs.Rust.Fors",
       "ShrincsProofs.Rust.Hypertree",
       "ShrincsProofs.Rust.StatelessSignature",
-      "ShrincsProofs.Rust.VerifyEvery"
+      "ShrincsProofs.Rust.Returned",
+      "ShrincsProofs.Rust.PortableEngineCounts",
+      "ShrincsProofs.Rust.EngineCounts",
+      "ShrincsProofs.Rust.StreamCounts",
+      "ShrincsProofs.Rust.SignatureCounts",
+      "ShrincsProofs.Rust.VerifyCounts",
+      "ShrincsProofs.Rust.VerifyEvery",
+      "ShrincsProofs.Rust.VerifyDefault"
     ],
     "allowed_axioms": [
       "propext",
@@ -274,6 +291,26 @@
         "function": "verify::verify",
         "source": "src/verify.rs",
         "theorem": "ShrincsProofs.Rust.VerifyEvery.verify_spec"
+      },
+      {
+        "function": "verify::verify_with_engine",
+        "source": "src/verify.rs",
+        "theorem": "ShrincsProofs.Rust.VerifyEvery.verify_signature_kind"
+      },
+      {
+        "function": "verify::verify",
+        "source": "src/verify.rs",
+        "theorem": "ShrincsProofs.Rust.VerifyEvery.verify_kind"
+      },
+      {
+        "function": "verify::verify_with_engine",
+        "source": "src/verify.rs",
+        "theorem": "ShrincsProofs.Rust.VerifyEvery.verify_signature_verdict"
+      },
+      {
+        "function": "verify::verify",
+        "source": "src/verify.rs",
+        "theorem": "ShrincsProofs.Rust.VerifyEvery.verify_verdict"
       }
     ]
   },
@@ -351,7 +388,15 @@
       "VerifVerifyStateless",
       "VerifShrincsVerify",
       "VerifConstants",
-      "LinkingLibrary"
+      "LinkingLibrary",
+      "Ends",
+      "EndsRules",
+      "EndsChecker",
+      "EndsBounds",
+      "EndsBlocks",
+      "EndsChains",
+      "EndsVerify",
+      "Returns"
     ],
     "allowed_axioms": [
       "Axioms.prop_ext",
@@ -618,7 +663,45 @@
     "joined_by": [
       "LinkingLibrary.every_function_keeps_its_promise",
       "VerifConstants.constants_are_variables_of_the_program",
-      "VerifConstants.constants_hold_what_the_specification_says"
+      "VerifConstants.constants_hold_what_the_specification_says",
+      "EndsVerify.shrincs_verify_ends",
+      "Returns.shrincs_verify_returns"
+    ]
+  },
+  "steps_of_compcert": {
+    "modules": [
+      "CompCertSteps",
+      "CompCertEnds"
+    ],
+    "theorems": [
+      {
+        "function": "Clight.step2",
+        "source": "CompCert",
+        "theorem": "CompCertSteps.compcert_steps_are_these",
+        "allowed_axioms": [
+          "ClassicalDedekindReals.sig_forall_dec",
+          "ClassicalDedekindReals.sig_not_dec",
+          "Classical_Prop.classic",
+          "FunctionalExtensionality.functional_extensionality_dep",
+          "Events.external_functions_sem",
+          "Events.inline_assembly_sem"
+        ]
+      },
+      {
+        "function": "shrincs_verify",
+        "source": "src/verify.h",
+        "theorem": "CompCertEnds.no_infinite_run_in_compcert",
+        "allowed_axioms": [
+          "ClassicalDedekindReals.sig_forall_dec",
+          "ClassicalDedekindReals.sig_not_dec",
+          "Classical_Prop.classic",
+          "FunctionalExtensionality.functional_extensionality_dep",
+          "Events.external_functions_sem",
+          "Events.inline_assembly_sem",
+          "Events.external_functions_properties",
+          "Events.inline_assembly_properties"
+        ]
+      }
     ]
   },
   "equality_in_lean": {

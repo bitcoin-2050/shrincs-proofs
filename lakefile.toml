@@ -1,17 +1,13 @@
 name = "ShrincsProofs"
 defaultTargets = ["ShrincsProofs"]
+# Mathlib is made of modules; these proofs are ordinary files. Without this line Lake warns at each of them.
+allowNonModules = true
 
 [[require]]
 name = "aeneas"
 git = "https://github.com/AeneasVerif/aeneas"
-rev = "6aaefc2be07fd1dc53a4074c383c29b33ff369fb"
+rev = "5a1b6eb7abc81e3ec82724c23a4b027d5b7c0a91"
 subDir = "backends/lean"
-
-# For the security proofs, later; the same commit the tools folder holds.
-[[require]]
-name = "VCVio"
-git = "https://github.com/Verified-zkEVM/VCVio"
-rev = "9b1bedc68b5881820c039277e920c953c8e446c6"
 
 [[lean_lib]]
 name = "ShrincsProofs"

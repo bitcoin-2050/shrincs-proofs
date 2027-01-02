@@ -57,8 +57,10 @@ def theorems_stated_in(file):
 
 
 def expected_theorems(proofs_folder):
-    """Each theorem of theorems.json with its function, or with none for those that join the proofs of the C."""
-    sections = json.loads((proofs_folder / "theorems.json").read_text()).values()
+    """Each theorem of theorems.json with its function, or with none for those that join the proofs of the C. The crate
+    built with an engine on the instructions of a processor has a list of its own, in the folder of the engine."""
+    lists = [proofs_folder / "theorems.json", *sorted(proofs_folder.glob("engines/*/theorems.json"))]
+    sections = [section for theorems_file in lists for section in json.loads(theorems_file.read_text()).values()]
     theorems = []
     for section in sections:
         theorems += [(statement["function"], statement["theorem"]) for statement in section["theorems"]]

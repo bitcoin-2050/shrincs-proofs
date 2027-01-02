@@ -1,0 +1,13 @@
+CompCertSteps.compcert_steps_are_these
+     : forall (ge : Clight.genv) (now next : Clight.state),
+       (exists trace : Events.trace, Clight.step2 ge now trace next) <->
+       Ends.step_where (CompCertSteps.as_compcert_says ge) ge now next
+CompCertEnds.no_infinite_run_in_compcert
+     : forall (memory : Memory.Mem.mem) (arguments : list Values.val),
+       @Acc Clight.state
+         (fun next now : Clight.state =>
+          exists trace : Events.trace,
+            Clight.step2 (Clight.globalenv library.prog) now trace next)
+         (Clight.Callstate
+            (@Ctypes.Internal Clight.function library.f_shrincs_verify)
+            arguments Clight.Kstop memory)

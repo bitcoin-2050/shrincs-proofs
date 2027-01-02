@@ -566,6 +566,7 @@ theorem step_spec {CAPACITY : Std.Usize} (sorted : chains.SortedChains CAPACITY)
     (value_lengths : ∀ chain, chain ∈ order → (valuesAt chain).length = 16)
     (in_order : InOrder pkSeed keyAddress starts valuesAt sorted order made)
     (walking relativeStep : Std.Usize) (walking_inside : walking.val ≤ order.length) (few_steps : relativeStep.val < 15)
+    (few_places : order.length + 8 ≤ Usize.max)
     (walkers : ∀ slot chain : Nat, order[slot]? = some chain → slot < walking.val →
       starts chain ≤ 15 ∧ made chain = relativeStep.val ∧ after chain = relativeStep.val + 1)
     (others : ∀ slot chain : Nat, order[slot]? = some chain → ¬ slot < walking.val → after chain = made chain) :
@@ -584,7 +585,7 @@ theorem step_spec {CAPACITY : Std.Usize} (sorted : chains.SortedChains CAPACITY)
   rintro ⟨outputs, giveBack⟩ ⟨outputs_length, given⟩
   simp only [uncurry_apply_pair]
   dsimp only at outputs_length given
-  apply WP.spec_bind (hash_blocks_spec hashes blocks outputs pkSeed seeded (by omega))
+  apply WP.spec_bind (hash_blocks_within_spec hashes blocks outputs pkSeed seeded (by omega) (by omega))
   rintro ⟨hashesNext, hashed⟩ ⟨seededNext, hashed_length, all_hashed⟩
   simp only [uncurry_apply_pair]
   dsimp only at seededNext hashed_length all_hashed
@@ -716,6 +717,20 @@ theorem valueOf_length (values : Slice (Array Std.U8 16#usize)) (chain : Nat) (i
 
 include one_key value_count capacity
 
+omit one_key value_count capacity in
+/-- The number of a chain is a byte of `positions`. -/
+theorem chain_count_small (sorted : chains.SortedChains CAPACITY) (steps made : Nat → Nat) (starts : Nat → Nat)
+    (valuesAt : Nat → List Nat) (keyAddress : List Nat) (few : ∀ chain, chain < chainCount → steps chain ≤ 15)
+    (in_order : InOrder pkSeed keyAddress starts valuesAt sorted (longestFirst chainCount steps 0) made) :
+    chainCount ≤ 256 := by
+  by_contra many
+  have member : 256 ∈ longestFirst chainCount steps 0 := mem_longestFirst.mpr ⟨by omega, Nat.zero_le _, few _ (by omega)⟩
+  obtain ⟨slot, there⟩ := List.getElem?_of_mem member
+  have place := in_order.position slot 256 there
+  obtain ⟨byte, _, byte_is⟩ := Option.map_eq_some_iff.mp place
+  have small : byte.val < 256 := by scalar_tac
+  omega
+
 omit capacity in
 /-- The walk on sorted chains, from the first step to the last. -/
 theorem walk_loop_spec (hashes : tweakable.TweakableHash) (seeded : Seeded hashes pkSeed)
@@ -732,6 +747,9 @@ theorem walk_loop_spec (hashes : tweakable.TweakableHash) (seeded : Seeded hashe
     have := one_key.within chain inside
     omega
   have order_size := order_length few
+  have few_places : (longestFirst chainCount (stepsOf walk.step_counts) 0).length + 8 ≤ Usize.max := by
+    have := chain_count_small chainCount pkSeed sorted _ _ _ _ _ few in_order
+    rw [order_size]; scalar_tac
   have in_the_walk : ∀ slot chain : Nat, (longestFirst chainCount (stepsOf walk.step_counts) 0)[slot]? = some chain →
       chain < chainCount := fun slot chain there => (mem_longestFirst.mp (List.mem_of_getElem? there)).1
   unfold chains.sort_and_walk_loop
@@ -755,7 +773,7 @@ theorem walk_loop_spec (hashes : tweakable.TweakableHash) (seeded : Seeded hashe
         (fun chain member => valueOf_length values chain (by
           have := (mem_longestFirst.mp member).1
           omega))
-        current_order walking step (by omega) step_below
+        current_order walking step (by omega) step_below few_places
         (fun slot chain there walks => by
           have inside := in_the_walk slot chain there
           have enough := (walks_iff few (by omega) there).mp (by omega)

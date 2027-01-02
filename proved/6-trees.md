@@ -21,9 +21,9 @@ Each link leads to the line where the theorem is stated.
 | What it computes | Rust | C |
 | --- | --- | --- |
 | The root of FXMSS, from a leaf and its path | `trees::fxmss_root_from_leaf`<br>[fxmss_root_from_leaf_spec](../ShrincsProofs/Rust/Fxmss.lean#L49) | `shrincs_fxmss_root_from_leaf`<br>[body_fxmss_root_from_leaf](../c/proofs/VerifTrees.v#L75) |
-| The FORS key, from the ten leaves and their paths | `trees::fors_public_key_from_signature`<br>[fors_public_key_from_signature_spec](../ShrincsProofs/Rust/Fors.lean#L499) | `shrincs_fors_public_key_in_tree`<br>[body_fors_public_key_in_tree](../c/proofs/VerifFors.v#L380) |
-| The root of one XMSS tree, from a leaf and its path | `trees::xmss_root_from_leaf`<br>[xmss_root_from_leaf_spec](../ShrincsProofs/Rust/Xmss.lean#L70) | `shrincs_xmss_root_in_tree`<br>[body_xmss_root_in_tree](../c/proofs/VerifXmss.v#L92) |
-| The root of the hypertree, after its five layers | `verify::hypertree_root`<br>[hypertree_root_spec](../ShrincsProofs/Rust/Hypertree.lean#L67) | `shrincs_hypertree_root`<br>[body_hypertree_root](../c/proofs/VerifHypertree.v#L120) |
+| The FORS key, from the ten leaves and their paths | `trees::fors_public_key_from_signature`<br>[fors_public_key_from_signature_spec](../ShrincsProofs/Rust/Fors.lean#L459) | `shrincs_fors_public_key_in_tree`<br>[body_fors_public_key_in_tree](../c/proofs/VerifFors.v#L380) |
+| The root of one XMSS tree, from a leaf and its path | `trees::xmss_root_from_leaf`<br>[xmss_root_from_leaf_spec](../ShrincsProofs/Rust/Xmss.lean#L99) | `shrincs_xmss_root_in_tree`<br>[body_xmss_root_in_tree](../c/proofs/VerifXmss.v#L92) |
+| The root of the hypertree, after its five layers | `verify::hypertree_root`<br>[hypertree_root_spec](../ShrincsProofs/Rust/Hypertree.lean#L144) | `shrincs_hypertree_root`<br>[body_hypertree_root](../c/proofs/VerifHypertree.v#L120) |
 
 ## Exactly what they say
 

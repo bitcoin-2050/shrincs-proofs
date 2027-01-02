@@ -1161,6 +1161,152 @@ theorem ShrincsProofs.Rust.VerifyEvery.verify_signature_spec :
       Aeneas.Std.WP.spec
         (bitcoin2050_shrincs.verify.verify_with_engine chosenEngine message signatureBytes context publicKey)
         fun answer =>
+        (ShrincsProofs.Rust.Verify.Accepts answer ↔
+            ShrincsProofs.Spec.shrincsVerify (ShrincsProofs.Rust.Copies.byteValues message.val)
+                (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
+                (ShrincsProofs.Rust.Copies.byteValues context.val)
+                (ShrincsProofs.Rust.Copies.byteValues publicKey.val) =
+              true) ∧
+          ∀ (verified : bitcoin2050_shrincs.verify.Verified),
+            answer = Aeneas.Std.core.result.Result.Ok verified →
+              ShrincsProofs.Rust.Verify.KindIs (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val) verified.kind ∧
+                Aeneas.Std.UScalar.val verified.compressions =
+                  ShrincsProofs.Spec.verificationCompressions (ShrincsProofs.Rust.Copies.byteValues message.val)
+                    (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
+                    (ShrincsProofs.Rust.Copies.byteValues context.val)
+                    (ShrincsProofs.Rust.Copies.byteValues publicKey.val)
+  bitcoin2050_shrincs.engine.Sha256Engine: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.Verified: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.VerifyError: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.verify_with_engine: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Verify.Accepts :=
+  fun answer => ∃ verified, answer = Aeneas.Std.core.result.Result.Ok verified
+  ShrincsProofs.Spec.shrincsVerify: ShrincsProofs.Spec.Verify
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+def ShrincsProofs.Rust.Verify.KindIs :=
+  fun signature kind =>
+    match kind with
+    | bitcoin2050_shrincs.verify.SignatureKind.Stateful leafHeight =>
+      signature[OfNat.ofNat 0]? = some (Aeneas.Std.UScalar.val leafHeight) ∧
+        Aeneas.Std.UScalar.val leafHeight ≠ OfNat.ofNat 255
+    | bitcoin2050_shrincs.verify.SignatureKind.Stateless => signature[OfNat.ofNat 0]? = some (OfNat.ofNat 255)
+def ShrincsProofs.Rust.Verify.KindIs.match_1 :=
+  fun motive kind h_1 h_2 => bitcoin2050_shrincs.verify.SignatureKind.casesOn kind (fun a => h_1 a) (h_2 ())
+  bitcoin2050_shrincs.verify.Verified.kind: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.Verified.compressions: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.verificationCompressions: ShrincsProofs.Spec.Compressions
+theorem ShrincsProofs.Rust.VerifyEvery.verify_spec :
+  ∀ (message signatureBytes context publicKey : Aeneas.Std.Slice Aeneas.Std.U8),
+    message.length ≤ OfNat.ofNat 2 ^ OfNat.ofNat 61 - OfNat.ofNat 384 →
+      Aeneas.Std.WP.spec (bitcoin2050_shrincs.verify.verify message signatureBytes context publicKey) fun answer =>
+        (ShrincsProofs.Rust.Verify.Accepts answer ↔
+            ShrincsProofs.Spec.shrincsVerify (ShrincsProofs.Rust.Copies.byteValues message.val)
+                (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
+                (ShrincsProofs.Rust.Copies.byteValues context.val)
+                (ShrincsProofs.Rust.Copies.byteValues publicKey.val) =
+              true) ∧
+          ∀ (verified : bitcoin2050_shrincs.verify.Verified),
+            answer = Aeneas.Std.core.result.Result.Ok verified →
+              ShrincsProofs.Rust.Verify.KindIs (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val) verified.kind ∧
+                Aeneas.Std.UScalar.val verified.compressions =
+                  ShrincsProofs.Spec.verificationCompressions (ShrincsProofs.Rust.Copies.byteValues message.val)
+                    (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
+                    (ShrincsProofs.Rust.Copies.byteValues context.val)
+                    (ShrincsProofs.Rust.Copies.byteValues publicKey.val)
+  bitcoin2050_shrincs.verify.Verified: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.VerifyError: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.verify: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Verify.Accepts :=
+  fun answer => ∃ verified, answer = Aeneas.Std.core.result.Result.Ok verified
+  ShrincsProofs.Spec.shrincsVerify: ShrincsProofs.Spec.Verify
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+def ShrincsProofs.Rust.Verify.KindIs :=
+  fun signature kind =>
+    match kind with
+    | bitcoin2050_shrincs.verify.SignatureKind.Stateful leafHeight =>
+      signature[OfNat.ofNat 0]? = some (Aeneas.Std.UScalar.val leafHeight) ∧
+        Aeneas.Std.UScalar.val leafHeight ≠ OfNat.ofNat 255
+    | bitcoin2050_shrincs.verify.SignatureKind.Stateless => signature[OfNat.ofNat 0]? = some (OfNat.ofNat 255)
+def ShrincsProofs.Rust.Verify.KindIs.match_1 :=
+  fun motive kind h_1 h_2 => bitcoin2050_shrincs.verify.SignatureKind.casesOn kind (fun a => h_1 a) (h_2 ())
+  bitcoin2050_shrincs.verify.Verified.kind: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.Verified.compressions: ShrincsProofs.Rust.Extracted.Crate
+  ShrincsProofs.Spec.verificationCompressions: ShrincsProofs.Spec.Compressions
+theorem ShrincsProofs.Rust.VerifyEvery.verify_signature_kind :
+  ∀ (chosenEngine : bitcoin2050_shrincs.engine.Sha256Engine)
+    (message signatureBytes context publicKey : Aeneas.Std.Slice Aeneas.Std.U8),
+    message.length ≤ OfNat.ofNat 2 ^ OfNat.ofNat 61 - OfNat.ofNat 384 →
+      Aeneas.Std.WP.spec
+        (bitcoin2050_shrincs.verify.verify_with_engine chosenEngine message signatureBytes context publicKey)
+        fun answer =>
+        (ShrincsProofs.Rust.Verify.Accepts answer ↔
+            ShrincsProofs.Spec.shrincsVerify (ShrincsProofs.Rust.Copies.byteValues message.val)
+                (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
+                (ShrincsProofs.Rust.Copies.byteValues context.val)
+                (ShrincsProofs.Rust.Copies.byteValues publicKey.val) =
+              true) ∧
+          ∀ (verified : bitcoin2050_shrincs.verify.Verified),
+            answer = Aeneas.Std.core.result.Result.Ok verified →
+              ShrincsProofs.Rust.Verify.KindIs (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val) verified.kind
+  bitcoin2050_shrincs.engine.Sha256Engine: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.Verified: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.VerifyError: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.verify_with_engine: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Verify.Accepts :=
+  fun answer => ∃ verified, answer = Aeneas.Std.core.result.Result.Ok verified
+  ShrincsProofs.Spec.shrincsVerify: ShrincsProofs.Spec.Verify
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+def ShrincsProofs.Rust.Verify.KindIs :=
+  fun signature kind =>
+    match kind with
+    | bitcoin2050_shrincs.verify.SignatureKind.Stateful leafHeight =>
+      signature[OfNat.ofNat 0]? = some (Aeneas.Std.UScalar.val leafHeight) ∧
+        Aeneas.Std.UScalar.val leafHeight ≠ OfNat.ofNat 255
+    | bitcoin2050_shrincs.verify.SignatureKind.Stateless => signature[OfNat.ofNat 0]? = some (OfNat.ofNat 255)
+def ShrincsProofs.Rust.Verify.KindIs.match_1 :=
+  fun motive kind h_1 h_2 => bitcoin2050_shrincs.verify.SignatureKind.casesOn kind (fun a => h_1 a) (h_2 ())
+  bitcoin2050_shrincs.verify.Verified.kind: ShrincsProofs.Rust.Extracted.Crate
+theorem ShrincsProofs.Rust.VerifyEvery.verify_kind :
+  ∀ (message signatureBytes context publicKey : Aeneas.Std.Slice Aeneas.Std.U8),
+    message.length ≤ OfNat.ofNat 2 ^ OfNat.ofNat 61 - OfNat.ofNat 384 →
+      Aeneas.Std.WP.spec (bitcoin2050_shrincs.verify.verify message signatureBytes context publicKey) fun answer =>
+        (ShrincsProofs.Rust.Verify.Accepts answer ↔
+            ShrincsProofs.Spec.shrincsVerify (ShrincsProofs.Rust.Copies.byteValues message.val)
+                (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
+                (ShrincsProofs.Rust.Copies.byteValues context.val)
+                (ShrincsProofs.Rust.Copies.byteValues publicKey.val) =
+              true) ∧
+          ∀ (verified : bitcoin2050_shrincs.verify.Verified),
+            answer = Aeneas.Std.core.result.Result.Ok verified →
+              ShrincsProofs.Rust.Verify.KindIs (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val) verified.kind
+  bitcoin2050_shrincs.verify.Verified: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.VerifyError: ShrincsProofs.Rust.Extracted.Crate
+  bitcoin2050_shrincs.verify.verify: ShrincsProofs.Rust.Extracted.Crate
+def ShrincsProofs.Rust.Verify.Accepts :=
+  fun answer => ∃ verified, answer = Aeneas.Std.core.result.Result.Ok verified
+  ShrincsProofs.Spec.shrincsVerify: ShrincsProofs.Spec.Verify
+def ShrincsProofs.Rust.Copies.byteValues :=
+  fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
+def ShrincsProofs.Rust.Verify.KindIs :=
+  fun signature kind =>
+    match kind with
+    | bitcoin2050_shrincs.verify.SignatureKind.Stateful leafHeight =>
+      signature[OfNat.ofNat 0]? = some (Aeneas.Std.UScalar.val leafHeight) ∧
+        Aeneas.Std.UScalar.val leafHeight ≠ OfNat.ofNat 255
+    | bitcoin2050_shrincs.verify.SignatureKind.Stateless => signature[OfNat.ofNat 0]? = some (OfNat.ofNat 255)
+def ShrincsProofs.Rust.Verify.KindIs.match_1 :=
+  fun motive kind h_1 h_2 => bitcoin2050_shrincs.verify.SignatureKind.casesOn kind (fun a => h_1 a) (h_2 ())
+  bitcoin2050_shrincs.verify.Verified.kind: ShrincsProofs.Rust.Extracted.Crate
+theorem ShrincsProofs.Rust.VerifyEvery.verify_signature_verdict :
+  ∀ (chosenEngine : bitcoin2050_shrincs.engine.Sha256Engine)
+    (message signatureBytes context publicKey : Aeneas.Std.Slice Aeneas.Std.U8),
+    message.length ≤ OfNat.ofNat 2 ^ OfNat.ofNat 61 - OfNat.ofNat 384 →
+      Aeneas.Std.WP.spec
+        (bitcoin2050_shrincs.verify.verify_with_engine chosenEngine message signatureBytes context publicKey)
+        fun answer =>
         ShrincsProofs.Rust.Verify.Accepts answer ↔
           ShrincsProofs.Spec.shrincsVerify (ShrincsProofs.Rust.Copies.byteValues message.val)
               (ShrincsProofs.Rust.Copies.byteValues signatureBytes.val)
@@ -1175,7 +1321,7 @@ def ShrincsProofs.Rust.Verify.Accepts :=
   ShrincsProofs.Spec.shrincsVerify: ShrincsProofs.Spec.Verify
 def ShrincsProofs.Rust.Copies.byteValues :=
   fun bytes => List.map (fun x => Aeneas.Std.UScalar.val x) bytes
-theorem ShrincsProofs.Rust.VerifyEvery.verify_spec :
+theorem ShrincsProofs.Rust.VerifyEvery.verify_verdict :
   ∀ (message signatureBytes context publicKey : Aeneas.Std.Slice Aeneas.Std.U8),
     message.length ≤ OfNat.ofNat 2 ^ OfNat.ofNat 61 - OfNat.ofNat 384 →
       Aeneas.Std.WP.spec (bitcoin2050_shrincs.verify.verify message signatureBytes context publicKey) fun answer =>
